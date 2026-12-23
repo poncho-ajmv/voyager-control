@@ -189,7 +189,7 @@ cargo run --locked
 
 Los dos primeros comandos funcionan sin entorno gráfico. Probamos la ventana en Ubuntu 24.04 con WSLg. En WSL, la RAM corresponde a la máquina virtual y los dispositivos físicos o sensores pueden figurar como no disponibles.
 
-**Paquetes.** `bash packaging/linux/build.sh` crea los dos paquetes x86_64 en `dist/`, y los Releases los incluyen desde la [v0.2.0-beta.1](https://github.com/poncho-ajmv/voyager-control/releases). Requiere `dpkg-deb`, `mksquashfs`, `objdump`, `curl` y `libxkbcommon-x11-0`. Los paquetes compilados en Ubuntu 22.04 requieren glibc 2.35 o posterior, disponible en Ubuntu 22.04, Debian 12 y sistemas más nuevos.
+**Paquetes.** `bash packaging/linux/build.sh` crea los dos paquetes x86_64 en `dist/`, y los Releases los incluyen desde la [v0.2.0-beta.2](https://github.com/poncho-ajmv/voyager-control/releases). Requiere `dpkg-deb`, `mksquashfs`, `objdump`, `curl` y `libxkbcommon-x11-0`. Los paquetes compilados en Ubuntu 22.04 requieren glibc 2.35 o posterior, disponible en Ubuntu 22.04, Debian 12 y sistemas más nuevos.
 
 ```sh
 # Debian, Ubuntu y derivadas
@@ -199,6 +199,8 @@ sudo apt install ./voyager-control_*_amd64.deb
 chmod +x VoyagerControl-*-linux-x86_64.AppImage
 ./VoyagerControl-*-linux-x86_64.AppImage
 ```
+
+**Diagnóstico.** Si falta un dispositivo o un sensor, guardá un informe con `voyager-control --report > informe.txt` (o ejecutá el AppImage con `--report`) y adjuntalo a un Issue. El informe es de solo lectura. Incluye controladores, permisos de acceso, sensores y ajustes de la CPU, y omite números de serie, nombre del equipo y usuario.
 
 </details>
 

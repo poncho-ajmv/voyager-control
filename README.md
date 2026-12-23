@@ -189,7 +189,7 @@ cargo run --locked
 
 The first two commands work without a display. We tested the window on Ubuntu 24.04 under WSLg. In WSL, memory refers to the virtual machine and physical devices or sensors may appear as unavailable.
 
-**Packages.** `bash packaging/linux/build.sh` creates both x86_64 packages in `dist/`, and releases include them starting with [v0.2.0-beta.1](https://github.com/poncho-ajmv/voyager-control/releases). It needs `dpkg-deb`, `mksquashfs`, `objdump`, `curl` and `libxkbcommon-x11-0`. Packages built on Ubuntu 22.04 require glibc 2.35 or later, which covers Ubuntu 22.04, Debian 12 and newer systems.
+**Packages.** `bash packaging/linux/build.sh` creates both x86_64 packages in `dist/`, and releases include them starting with [v0.2.0-beta.2](https://github.com/poncho-ajmv/voyager-control/releases). It needs `dpkg-deb`, `mksquashfs`, `objdump`, `curl` and `libxkbcommon-x11-0`. Packages built on Ubuntu 22.04 require glibc 2.35 or later, which covers Ubuntu 22.04, Debian 12 and newer systems.
 
 ```sh
 # Debian, Ubuntu and derivatives
@@ -199,6 +199,8 @@ sudo apt install ./voyager-control_*_amd64.deb
 chmod +x VoyagerControl-*-linux-x86_64.AppImage
 ./VoyagerControl-*-linux-x86_64.AppImage
 ```
+
+**Debugging.** If a device or sensor is missing, save a report with `voyager-control --report > report.txt` (or run the AppImage with `--report`) and attach it to an issue. The report is read-only. It lists drivers, access permissions, sensors and CPU settings, and leaves out serial numbers, host and user names.
 
 </details>
 

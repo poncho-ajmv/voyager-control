@@ -20,7 +20,7 @@ Describe what you expected and what happened instead.
 
 - Voyager Control build or commit
 - Laptop model and Windows version or Linux distribution
-- On Linux, the output of `voyager-control --status`
+- On Linux, the output of `voyager-control --report`
 - Relevant driver versions
 - Window state (visible, minimized, or in the system tray)
 - Other hardware control applications running

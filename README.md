@@ -4,6 +4,8 @@
 
 <h1 align="center">Voyager Control V2</h1>
 
+<p align="center"><strong>English</strong> · <a href="README.es.md" lang="es">Español</a></p>
+
 <p align="center">
   Manage thermal modes, the central LCD, S keys, and RGB keyboard lighting on the <strong>Corsair Voyager a1600</strong> running Windows.
 </p>

@@ -460,12 +460,10 @@ pub(super) fn log_hid_debug(device: usize, report: &[u8], values: Option<&[HidCo
         return;
     }
     states.insert(device, signature.clone());
-    let Some(app_data) = std::env::var_os("APPDATA") else {
+    let Ok(directory) = crate::platform::config_dir() else {
         return;
     };
-    let path = std::path::PathBuf::from(app_data)
-        .join("VoyagerControl")
-        .join("hid-debug.log");
+    let path = directory.join("hid-debug.log");
     if let Ok(mut file) = std::fs::OpenOptions::new()
         .create(true)
         .append(true)

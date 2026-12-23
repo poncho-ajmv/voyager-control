@@ -1,0 +1,42 @@
+use std::path::{Path, PathBuf};
+
+pub(crate) mod instance;
+
+pub(crate) fn config_dir() -> Result<PathBuf, &'static str> {
+    config_dir_from(std::env::var_os("APPDATA").as_deref().map(Path::new))
+}
+
+fn config_dir_from(root: Option<&Path>) -> Result<PathBuf, &'static str> {
+    Ok(root
+        .ok_or("No se encontró la carpeta APPDATA")?
+        .join("VoyagerControl"))
+}
+
+pub(crate) fn attach_console() {
+    #[link(name = "kernel32")]
+    unsafe extern "system" {
+        fn AttachConsole(process_id: u32) -> i32;
+        fn AllocConsole() -> i32;
+    }
+    const ATTACH_PARENT_PROCESS: u32 = u32::MAX;
+    unsafe {
+        if AttachConsole(ATTACH_PARENT_PROCESS) == 0 {
+            AllocConsole();
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn preserves_existing_config_location() {
+        let root = Path::new(r"C:\Users\Test User\AppData\Roaming");
+        assert_eq!(
+            config_dir_from(Some(root)).unwrap(),
+            root.join("VoyagerControl")
+        );
+        assert!(config_dir_from(None).is_err());
+    }
+}

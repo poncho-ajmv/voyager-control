@@ -5,11 +5,10 @@ mod gpu;
 mod gui;
 mod i18n;
 #[cfg(windows)]
-mod instance;
-#[cfg(windows)]
 mod keyboard;
 #[cfg(windows)]
 mod network;
+mod platform;
 mod profiles;
 
 use profiles::atomic_write as write_atomic;
@@ -242,21 +241,6 @@ fn valid_page(page: &LcdPage) -> bool {
         })
 }
 
-#[cfg(windows)]
-fn attach_console() {
-    #[link(name = "kernel32")]
-    unsafe extern "system" {
-        fn AttachConsole(process_id: u32) -> i32;
-        fn AllocConsole() -> i32;
-    }
-    const ATTACH_PARENT_PROCESS: u32 = u32::MAX;
-    unsafe {
-        if AttachConsole(ATTACH_PARENT_PROCESS) == 0 {
-            AllocConsole();
-        }
-    }
-}
-
 fn should_attach_console(args: &[String]) -> bool {
     args.len() > 1 && !(args.len() == 2 && args[1] == "--minimized")
 }
@@ -353,7 +337,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     let args: Vec<String> = env::args().collect();
     #[cfg(windows)]
     if should_attach_console(&args) {
-        attach_console();
+        platform::attach_console();
     }
     if args.iter().any(|arg| arg == "--help" || arg == "-h") {
         println!(
@@ -408,7 +392,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     }
 
     if args.len() == 1 || (start_minimized && args.len() == 2) {
-        let result = match instance::GuiInstance::acquire(start_minimized) {
+        let result = match platform::instance::GuiInstance::acquire(start_minimized) {
             Ok(Some(instance)) => {
                 gui::run(start_minimized, instance).map_err(|error| error.to_string())
             }
@@ -511,15 +495,11 @@ fn is_voyager_bar(device: &hidapi::DeviceInfo) -> bool {
 }
 
 fn key_map_path() -> Result<std::path::PathBuf, Box<dyn Error>> {
-    let app_data = env::var_os("APPDATA").ok_or("No se encontró la carpeta APPDATA")?;
-    let directory = std::path::PathBuf::from(app_data).join("VoyagerControl");
-    fs::create_dir_all(&directory)?;
-    Ok(directory.join("keys.bin"))
+    Ok(app_data_directory()?.join("keys.bin"))
 }
 
 fn app_data_directory() -> Result<std::path::PathBuf, Box<dyn Error>> {
-    let app_data = env::var_os("APPDATA").ok_or("No se encontró la carpeta APPDATA")?;
-    let directory = std::path::PathBuf::from(app_data).join("VoyagerControl");
+    let directory = platform::config_dir()?;
     fs::create_dir_all(&directory)?;
     Ok(directory)
 }
@@ -603,24 +583,15 @@ fn restore_profile_configs(snapshot: &crate::profiles::ProfileSnapshot) -> Resul
 }
 
 fn lcd_profile_path() -> Result<std::path::PathBuf, Box<dyn Error>> {
-    let app_data = env::var_os("APPDATA").ok_or("No se encontró la carpeta APPDATA")?;
-    let directory = std::path::PathBuf::from(app_data).join("VoyagerControl");
-    fs::create_dir_all(&directory)?;
-    Ok(directory.join("screen.bin"))
+    Ok(app_data_directory()?.join("screen.bin"))
 }
 
 fn app_targets_path() -> Result<std::path::PathBuf, Box<dyn Error>> {
-    let app_data = env::var_os("APPDATA").ok_or("No se encontró la carpeta APPDATA")?;
-    let directory = std::path::PathBuf::from(app_data).join("VoyagerControl");
-    fs::create_dir_all(&directory)?;
-    Ok(directory.join("apps.bin"))
+    Ok(app_data_directory()?.join("apps.bin"))
 }
 
 fn keyboard_color_path() -> Result<std::path::PathBuf, Box<dyn Error>> {
-    let app_data = env::var_os("APPDATA").ok_or("No se encontró la carpeta APPDATA")?;
-    let directory = std::path::PathBuf::from(app_data).join("VoyagerControl");
-    fs::create_dir_all(&directory)?;
-    Ok(directory.join("keyboard.bin"))
+    Ok(app_data_directory()?.join("keyboard.bin"))
 }
 
 fn load_keyboard_settings() -> Option<KeyboardSettings> {
@@ -733,10 +704,7 @@ fn decode_app_targets(data: &[u8]) -> Result<[String; KEY_COUNT], String> {
 }
 
 fn key_extras_path() -> Result<std::path::PathBuf, Box<dyn Error>> {
-    let app_data = env::var_os("APPDATA").ok_or("No se encontró la carpeta APPDATA")?;
-    let directory = std::path::PathBuf::from(app_data).join("VoyagerControl");
-    fs::create_dir_all(&directory)?;
-    Ok(directory.join("keys.extra"))
+    Ok(app_data_directory()?.join("keys.extra"))
 }
 
 fn read_extra_u8(data: &[u8], cursor: &mut usize) -> Result<u8, String> {

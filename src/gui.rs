@@ -1,5 +1,5 @@
 use super::*;
-use crate::{i18n::Language, instance::GuiInstance, network::NetReader};
+use crate::{i18n::Language, network::NetReader, platform::instance::GuiInstance};
 use eframe::egui::{self, Color32, RichText, Vec2};
 use std::{
     collections::{HashMap, HashSet, VecDeque},

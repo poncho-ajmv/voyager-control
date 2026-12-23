@@ -1,15 +1,20 @@
-name: Windows release
+name: Release
 
 on:
   push:
     tags:
       - 'v[0-9]+.[0-9]+.[0-9]+'
+      - 'v[0-9]+.[0-9]+.[0-9]+-*'
 
 permissions:
   contents: write
 
 jobs:
+  checks:
+    uses: ./.github/workflows/ci.yml
+
   release:
+    needs: checks
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -27,6 +32,10 @@ jobs:
         run: cargo test --locked
       - name: Build Windows x64 executable
         run: cargo build --release --locked --target x86_64-pc-windows-msvc
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: linux-packages
+          path: linux
       - name: Package executable and licenses
         run: |
           New-Item -ItemType Directory -Path dist
@@ -34,13 +43,15 @@ jobs:
           Copy-Item LICENSE, assets/OFL.txt -Destination dist
           $zip = "VoyagerControl-$env:GITHUB_REF_NAME-windows-x64.zip"
           Compress-Archive -Path dist/* -DestinationPath $zip
-          $hash = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLowerInvariant()
-          "$hash  $zip" | Set-Content -Encoding ascii -Path SHA256SUMS.txt
+          $files = @(Get-Item $zip) + @(Get-ChildItem linux -File)
+          $files | ForEach-Object { "$((Get-FileHash $_ -Algorithm SHA256).Hash.ToLowerInvariant())  $($_.Name)" } | Set-Content -Encoding ascii -Path SHA256SUMS.txt
       - name: Publish GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           $tag = $env:GITHUB_REF_NAME
           $zip = "VoyagerControl-$tag-windows-x64.zip"
-          $notes = "Windows x64 · Corsair Voyager a1600. Extract the ZIP and run VoyagerControlV2.exe. No iCUE installation required. Thermal modes require the Uniwill ACPI driver. See the README for setup and source builds."
-          gh release create $tag $zip SHA256SUMS.txt --verify-tag --title "Voyager Control V2 · $tag" --notes $notes
+          $notes = "Windows x64 · Corsair Voyager a1600. Extract the ZIP and run VoyagerControlV2.exe. No iCUE installation required. Thermal modes require the Uniwill ACPI driver. See the README for setup and source builds. The Linux .deb and AppImage are a read-only preview: they do not control the hardware yet. Send feedback at https://github.com/poncho-ajmv/voyager-control/issues."
+          $linux = (Get-ChildItem linux -File).FullName
+          $prerelease = if ($tag.Contains('-')) { @('--prerelease', '--latest=false') } else { @() }
+          gh release create $tag $zip $linux SHA256SUMS.txt --verify-tag --title "Voyager Control V2 · $tag" --notes $notes @prerelease

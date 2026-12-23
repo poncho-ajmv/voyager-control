@@ -221,7 +221,7 @@ flowchart TB
 flowchart LR
     subgraph App["Voyager Control · Modules in src/"]
         Main["main.rs · Startup and diagnostics"]
-        Input["gui/raw_input.rs · Physical input"]
+        Input["platform/windows/raw_input.rs · Physical input"]
         UI["gui.rs · VoyagerApp"]
         Store["profiles.rs · Profiles"]
         Managed["gui/managed_mode.rs · Thermal control"]

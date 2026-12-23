@@ -83,60 +83,6 @@ pub(super) fn bar_key_signature(index: usize) -> Vec<u8> {
     signature
 }
 
-pub(super) fn bar_press_positions(values: &[HidControlValue]) -> (bool, Vec<u16>) {
-    let mut second_row = false;
-    let mut positions = Vec::new();
-    for value in values {
-        if value.raw_value == 0 {
-            continue;
-        }
-        match value.data_index {
-            BAR_ROW_INDEX => second_row = true,
-            3..=8 => positions.push(value.data_index),
-            _ => {}
-        }
-    }
-    positions.sort_unstable();
-    positions.dedup();
-    (second_row, positions)
-}
-
-pub(super) fn bar_key_for_position(second_row: bool, position: u16) -> Option<usize> {
-    match (second_row, position) {
-        (false, 3..=7) => Some((position - 3) as usize),
-        (true, 4..=8) => Some((position + 1) as usize),
-        _ => None,
-    }
-}
-
-#[derive(Debug, PartialEq, Eq)]
-pub(super) enum BarInput {
-    Key(usize),
-    PreviousPage,
-    NextPage,
-}
-
-pub(super) fn decode_bar_press(
-    previous: Option<&[HidControlValue]>,
-    active: &[HidControlValue],
-) -> Option<BarInput> {
-    let previous = previous?;
-    let (second_row, positions) = bar_press_positions(active);
-    let (_, previous_positions) = bar_press_positions(previous);
-    let mut rising = positions
-        .into_iter()
-        .filter(|position| !previous_positions.contains(position));
-    let position = rising.next()?;
-    if rising.next().is_some() {
-        return None;
-    }
-    match (second_row, position) {
-        (false, 8) => Some(BarInput::PreviousPage),
-        (true, 3) => Some(BarInput::NextPage),
-        _ => bar_key_for_position(second_row, position).map(BarInput::Key),
-    }
-}
-
 pub(super) fn ensure_default_key_signatures(bindings: &mut [KeyBinding; KEY_COUNT]) {
     for (index, binding) in bindings.iter_mut().enumerate() {
         let signature = bar_key_signature(index);

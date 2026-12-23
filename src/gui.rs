@@ -1,7 +1,11 @@
 use super::*;
 use crate::platform::{
     WindowRect, WorkArea,
+    actions::*,
     desktop::{autostart_is_enabled, set_autostart, work_area_for_rect},
+    input::*,
+    raw_input::*,
+    resume::*,
 };
 use crate::{
     i18n::Language,
@@ -10,11 +14,11 @@ use crate::{
 };
 use eframe::egui::{self, Color32, RichText, Vec2};
 use std::{
-    collections::{HashMap, HashSet, VecDeque},
+    collections::VecDeque,
     path::Path,
     sync::{
         Arc, Mutex, OnceLock,
-        atomic::{AtomicBool, AtomicU8, AtomicU32, Ordering},
+        atomic::{AtomicBool, AtomicU8, Ordering},
         mpsc::{self, Receiver, Sender},
     },
     thread,
@@ -125,7 +129,6 @@ const GPU_RETRY_INTERVAL: Duration = Duration::from_secs(15);
 const EXTRA_MODE_HELP: &str = "Extra activa el perfil Usuario de la BIOS.";
 
 const BAR_REPORT_ID: u8 = 0x01;
-const BAR_ROW_INDEX: u16 = 2;
 
 #[derive(Default)]
 struct LcdAnimationFrame(Mutex<Option<Vec<u8>>>);
@@ -178,7 +181,6 @@ mod keyboard_effects;
 mod lcd_layout;
 mod lcd_render;
 mod managed_mode;
-mod raw_input;
 mod s_keys;
 mod system;
 mod telemetry;
@@ -191,7 +193,7 @@ pub use self::system::show_error;
 pub(crate) use self::telemetry::zone_param;
 use self::{
     hid::*, imaging::*, keyboard_effects::*, lcd_layout::*, lcd_render::*, managed_mode::*,
-    raw_input::*, s_keys::*, system::*, telemetry::*, ui_kit::*, window::*,
+    s_keys::*, system::*, telemetry::*, ui_kit::*, window::*,
 };
 
 pub fn run(start_minimized: bool, instance: GuiInstance) -> eframe::Result<()> {
@@ -608,8 +610,25 @@ impl VoyagerApp {
         let stop_worker = Arc::new(AtomicBool::new(false));
         let keyboard_messages = message_tx.clone();
         let keyboard_stop = Arc::clone(&stop_worker);
-        let raw_keyboard_thread =
-            thread::spawn(move || raw_keyboard_worker(keyboard_messages, keyboard_stop));
+        let raw_keyboard_thread = thread::spawn(move || {
+            raw_keyboard_worker(
+                Box::new(move |event| {
+                    let message = match event {
+                        InputEvent::Ready(ok, text) => {
+                            let _ = keyboard_messages.send(WorkerMessage::RawInputReady(ok, text));
+                            return;
+                        }
+                        InputEvent::KeyboardPress(code, extended) => {
+                            WorkerMessage::HidKeyboardPress(code, extended)
+                        }
+                        InputEvent::Key(index) => WorkerMessage::HidKey(index),
+                        InputEvent::Arrow(next) => WorkerMessage::HidArrow(next),
+                    };
+                    send_worker_message(&keyboard_messages, message)
+                }),
+                keyboard_stop,
+            )
+        });
         let stop_flag = Arc::clone(&stop_worker);
         let hid_messages = message_tx.clone();
         let hid_animation = Arc::clone(&lcd_animation);

@@ -1,4 +1,5 @@
 //! Operating-system services selected at compile time.
+pub(crate) mod input;
 #[cfg(windows)]
 mod windows;
 

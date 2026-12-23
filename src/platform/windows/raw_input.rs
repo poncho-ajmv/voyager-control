@@ -1,73 +1,75 @@
 //! Captura de teclado y barra mediante Windows Raw Input.
 
-use super::*;
+use crate::platform::input::*;
+use std::{
+    collections::{HashMap, HashSet},
+    sync::{
+        Arc, Mutex, OnceLock,
+        atomic::{AtomicBool, AtomicU32, Ordering},
+    },
+};
+type InputHandler = Box<dyn Fn(InputEvent) + Send + Sync>;
 
-pub(super) static RAW_KEY_MESSAGES: OnceLock<Sender<WorkerMessage>> = OnceLock::new();
-pub(super) static RAW_KEYBOARD_THREAD_ID: AtomicU32 = AtomicU32::new(0);
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) struct HidControlValue {
-    pub(super) data_index: u16,
-    pub(super) raw_value: u32,
-}
+static RAW_KEY_MESSAGES: OnceLock<InputHandler> = OnceLock::new();
+pub(crate) static RAW_KEYBOARD_THREAD_ID: AtomicU32 = AtomicU32::new(0);
 
 #[repr(C)]
 #[derive(Clone, Copy, Default)]
-pub(super) struct HidData {
-    pub(super) data_index: u16,
-    pub(super) reserved: u16,
-    pub(super) raw_value: u32,
+pub(crate) struct HidData {
+    pub(crate) data_index: u16,
+    pub(crate) reserved: u16,
+    pub(crate) raw_value: u32,
 }
 
 /// Últimos valores HID registrados por dispositivo e informe, para suprimir repeticiones.
-pub(super) type HidStateByReport = HashMap<(usize, u8), Vec<HidControlValue>>;
+pub(crate) type HidStateByReport = HashMap<(usize, u8), Vec<HidControlValue>>;
 
-pub(super) static LAST_HID_STATE: OnceLock<Mutex<HidStateByReport>> = OnceLock::new();
-pub(super) static LAST_KEYBOARD_STATE: OnceLock<Mutex<HashMap<usize, HashSet<u32>>>> =
+pub(crate) static LAST_HID_STATE: OnceLock<Mutex<HidStateByReport>> = OnceLock::new();
+pub(crate) static LAST_KEYBOARD_STATE: OnceLock<Mutex<HashMap<usize, HashSet<u32>>>> =
     OnceLock::new();
 
 #[repr(C)]
-pub(super) struct RawKeyboard {
-    pub(super) make_code: u16,
-    pub(super) flags: u16,
-    pub(super) reserved: u16,
-    pub(super) virtual_key: u16,
-    pub(super) message: u32,
-    pub(super) extra_information: u32,
+pub(crate) struct RawKeyboard {
+    pub(crate) make_code: u16,
+    pub(crate) flags: u16,
+    pub(crate) reserved: u16,
+    pub(crate) virtual_key: u16,
+    pub(crate) message: u32,
+    pub(crate) extra_information: u32,
 }
 
 #[repr(C)]
-pub(super) struct RawInputDevice {
-    pub(super) usage_page: u16,
-    pub(super) usage: u16,
-    pub(super) flags: u32,
-    pub(super) target: *mut std::ffi::c_void,
+pub(crate) struct RawInputDevice {
+    pub(crate) usage_page: u16,
+    pub(crate) usage: u16,
+    pub(crate) flags: u32,
+    pub(crate) target: *mut std::ffi::c_void,
 }
 
 #[repr(C)]
-pub(super) struct RawInputHeader {
-    pub(super) kind: u32,
-    pub(super) size: u32,
-    pub(super) device: *mut std::ffi::c_void,
-    pub(super) wparam: usize,
+pub(crate) struct RawInputHeader {
+    pub(crate) kind: u32,
+    pub(crate) size: u32,
+    pub(crate) device: *mut std::ffi::c_void,
+    pub(crate) wparam: usize,
 }
 
 #[repr(C)]
-pub(super) struct WindowClassW {
-    pub(super) style: u32,
-    pub(super) procedure:
+pub(crate) struct WindowClassW {
+    pub(crate) style: u32,
+    pub(crate) procedure:
         Option<unsafe extern "system" fn(*mut std::ffi::c_void, u32, usize, isize) -> isize>,
-    pub(super) class_extra: i32,
-    pub(super) window_extra: i32,
-    pub(super) instance: *mut std::ffi::c_void,
-    pub(super) icon: *mut std::ffi::c_void,
-    pub(super) cursor: *mut std::ffi::c_void,
-    pub(super) background: *mut std::ffi::c_void,
-    pub(super) menu_name: *const u16,
-    pub(super) class_name: *const u16,
+    pub(crate) class_extra: i32,
+    pub(crate) window_extra: i32,
+    pub(crate) instance: *mut std::ffi::c_void,
+    pub(crate) icon: *mut std::ffi::c_void,
+    pub(crate) cursor: *mut std::ffi::c_void,
+    pub(crate) background: *mut std::ffi::c_void,
+    pub(crate) menu_name: *const u16,
+    pub(crate) class_name: *const u16,
 }
 
-pub(super) fn raw_keyboard_worker(messages: Sender<WorkerMessage>, stop: Arc<AtomicBool>) {
+pub(crate) fn raw_keyboard_worker(messages: InputHandler, stop: Arc<AtomicBool>) {
     #[link(name = "user32")]
     unsafe extern "system" {
         fn RegisterClassW(class: *const WindowClassW) -> u16;
@@ -121,14 +123,14 @@ pub(super) fn raw_keyboard_worker(messages: Sender<WorkerMessage>, stop: Arc<Ato
         private: u32,
     }
 
-    pub(super) const WM_INPUT: u32 = 0x00FF;
-    pub(super) const WM_INPUT_DEVICE_CHANGE: u32 = 0x00FE;
-    pub(super) const WM_QUIT: u32 = 0x0012;
-    pub(super) const GIDC_ARRIVAL: usize = 1;
-    pub(super) const GIDC_REMOVAL: usize = 2;
-    pub(super) const RIDEV_INPUTSINK: u32 = 0x0000_0100;
-    pub(super) const RIDEV_DEVNOTIFY: u32 = 0x0000_2000;
-    pub(super) const HWND_MESSAGE: *mut std::ffi::c_void = -3_isize as *mut std::ffi::c_void;
+    pub(crate) const WM_INPUT: u32 = 0x00FF;
+    pub(crate) const WM_INPUT_DEVICE_CHANGE: u32 = 0x00FE;
+    pub(crate) const WM_QUIT: u32 = 0x0012;
+    pub(crate) const GIDC_ARRIVAL: usize = 1;
+    pub(crate) const GIDC_REMOVAL: usize = 2;
+    pub(crate) const RIDEV_INPUTSINK: u32 = 0x0000_0100;
+    pub(crate) const RIDEV_DEVNOTIFY: u32 = 0x0000_2000;
+    pub(crate) const HWND_MESSAGE: *mut std::ffi::c_void = -3_isize as *mut std::ffi::c_void;
     let _ = RAW_KEY_MESSAGES.set(messages);
 
     unsafe extern "system" fn window_proc(
@@ -172,13 +174,10 @@ pub(super) fn raw_keyboard_worker(messages: Sender<WorkerMessage>, stop: Arc<Ato
         class_name: class_name.as_ptr(),
     };
     if unsafe { RegisterClassW(&class) } == 0 {
-        let _ = RAW_KEY_MESSAGES
-            .get()
-            .unwrap()
-            .send(WorkerMessage::RawInputReady(
-                false,
-                "Windows no pudo iniciar la escucha física de las teclas S.".to_owned(),
-            ));
+        RAW_KEY_MESSAGES.get().unwrap()(InputEvent::Ready(
+            false,
+            "Windows no pudo iniciar la escucha física de las teclas S.".to_owned(),
+        ));
         return;
     }
     let window = unsafe {
@@ -198,13 +197,10 @@ pub(super) fn raw_keyboard_worker(messages: Sender<WorkerMessage>, stop: Arc<Ato
         )
     };
     if window.is_null() {
-        let _ = RAW_KEY_MESSAGES
-            .get()
-            .unwrap()
-            .send(WorkerMessage::RawInputReady(
-                false,
-                "Windows no pudo abrir la escucha física de las teclas S.".to_owned(),
-            ));
+        RAW_KEY_MESSAGES.get().unwrap()(InputEvent::Ready(
+            false,
+            "Windows no pudo abrir la escucha física de las teclas S.".to_owned(),
+        ));
         return;
     }
     let devices = [
@@ -229,25 +225,19 @@ pub(super) fn raw_keyboard_worker(messages: Sender<WorkerMessage>, stop: Arc<Ato
         )
     } == 0
     {
-        let _ = RAW_KEY_MESSAGES
-            .get()
-            .unwrap()
-            .send(WorkerMessage::RawInputReady(
-                false,
-                "Windows no permitió escuchar los botones físicos de la barra.".to_owned(),
-            ));
+        RAW_KEY_MESSAGES.get().unwrap()(InputEvent::Ready(
+            false,
+            "Windows no permitió escuchar los botones físicos de la barra.".to_owned(),
+        ));
         return;
     }
 
     let thread_id = unsafe { GetCurrentThreadId() };
     RAW_KEYBOARD_THREAD_ID.store(thread_id, Ordering::Relaxed);
-    let _ = RAW_KEY_MESSAGES
-        .get()
-        .unwrap()
-        .send(WorkerMessage::RawInputReady(
-            true,
-            "Escucha física lista. Probá S1–S10 y el efecto Reactiva.".to_owned(),
-        ));
+    RAW_KEY_MESSAGES.get().unwrap()(InputEvent::Ready(
+        true,
+        "Escucha física lista. Probá S1–S10 y el efecto Reactiva.".to_owned(),
+    ));
     let mut message = NativeMessage {
         window: std::ptr::null_mut(),
         message: 0,
@@ -283,7 +273,7 @@ pub(super) fn raw_keyboard_worker(messages: Sender<WorkerMessage>, stop: Arc<Ato
     RAW_KEYBOARD_THREAD_ID.store(0, Ordering::Relaxed);
     let _ = window;
 
-    pub(super) fn process_raw_keyboard(raw_input: *mut std::ffi::c_void) {
+    pub(crate) fn process_raw_keyboard(raw_input: *mut std::ffi::c_void) {
         const RID_INPUT: u32 = 0x1000_0003;
         const RIDI_DEVICENAME: u32 = 0x2000_0007;
         const RIM_TYPEHID: u32 = 2;
@@ -370,10 +360,7 @@ pub(super) fn raw_keyboard_worker(messages: Sender<WorkerMessage>, stop: Arc<Ato
                 })
                 && let Some(messages) = RAW_KEY_MESSAGES.get()
             {
-                send_worker_message(
-                    messages,
-                    WorkerMessage::HidKeyboardPress(make_code, extended),
-                );
+                messages(InputEvent::KeyboardPress(make_code, extended));
             }
             return;
         }
@@ -401,13 +388,13 @@ pub(super) fn raw_keyboard_worker(messages: Sender<WorkerMessage>, stop: Arc<Ato
                     {
                         match press {
                             BarInput::Key(index) => {
-                                send_worker_message(messages, WorkerMessage::HidKey(index));
+                                messages(InputEvent::Key(index));
                             }
                             BarInput::PreviousPage => {
-                                send_worker_message(messages, WorkerMessage::HidArrow(false));
+                                messages(InputEvent::Arrow(false));
                             }
                             BarInput::NextPage => {
-                                send_worker_message(messages, WorkerMessage::HidArrow(true));
+                                messages(InputEvent::Arrow(true));
                             }
                         }
                     }
@@ -417,22 +404,7 @@ pub(super) fn raw_keyboard_worker(messages: Sender<WorkerMessage>, stop: Arc<Ato
     }
 }
 
-pub(super) fn encode_hid_data_signal(report_id: u8, data_index: u16, raw_value: u32) -> [u8; 8] {
-    let data_index = data_index.to_le_bytes();
-    let raw_value = raw_value.to_le_bytes();
-    [
-        0xD1,
-        report_id,
-        data_index[0],
-        data_index[1],
-        raw_value[0],
-        raw_value[1],
-        raw_value[2],
-        raw_value[3],
-    ]
-}
-
-pub(super) fn log_hid_debug(device: usize, report: &[u8], values: Option<&[HidControlValue]>) {
+pub(crate) fn log_hid_debug(device: usize, report: &[u8], values: Option<&[HidControlValue]>) {
     use std::io::Write;
     static LAST_DEBUG_STATE: OnceLock<Mutex<HashMap<usize, String>>> = OnceLock::new();
     let hex = report
@@ -476,7 +448,7 @@ pub(super) fn log_hid_debug(device: usize, report: &[u8], values: Option<&[HidCo
     }
 }
 
-pub(super) fn hid_bar_pressed(
+pub(crate) fn hid_bar_pressed(
     device_id: usize,
     report_id: u8,
     active: &[HidControlValue],
@@ -491,10 +463,10 @@ pub(super) fn hid_bar_pressed(
     pressed
 }
 
-pub(super) fn raw_keyboard_event(raw_data: &[u8], data_offset: usize) -> Option<(u16, bool, bool)> {
-    pub(super) const RI_KEY_BREAK: u16 = 1;
-    pub(super) const RI_KEY_E0: u16 = 2;
-    pub(super) const VK_PAUSE: u16 = 0x13;
+pub(crate) fn raw_keyboard_event(raw_data: &[u8], data_offset: usize) -> Option<(u16, bool, bool)> {
+    pub(crate) const RI_KEY_BREAK: u16 = 1;
+    pub(crate) const RI_KEY_E0: u16 = 2;
+    pub(crate) const VK_PAUSE: u16 = 0x13;
     if raw_data.len() < std::mem::size_of::<RawInputHeader>() {
         return None;
     }
@@ -525,7 +497,7 @@ pub(super) fn raw_keyboard_event(raw_data: &[u8], data_offset: usize) -> Option<
     ))
 }
 
-pub(super) fn raw_keyboard_pressed(
+pub(crate) fn raw_keyboard_pressed(
     device_id: usize,
     make_code: u16,
     extended: bool,
@@ -545,7 +517,7 @@ pub(super) fn raw_keyboard_pressed(
     }
 }
 
-pub(super) fn reset_hid_device_state(device_id: usize) {
+pub(crate) fn reset_hid_device_state(device_id: usize) {
     if let Some(states) = LAST_HID_STATE.get() {
         let mut states = states.lock().expect("HID state lock poisoned");
         clear_hid_device_state(&mut states, device_id);
@@ -556,15 +528,15 @@ pub(super) fn reset_hid_device_state(device_id: usize) {
     }
 }
 
-pub(super) fn clear_hid_device_state(
+pub(crate) fn clear_hid_device_state(
     states: &mut HashMap<(usize, u8), Vec<HidControlValue>>,
     device_id: usize,
 ) {
     states.retain(|(known_device, _), _| *known_device != device_id);
 }
 
-pub(super) fn raw_hid_preparsed_data(device: *mut std::ffi::c_void) -> Option<Vec<u64>> {
-    pub(super) const RIDI_PREPARSEDDATA: u32 = 0x2000_0005;
+pub(crate) fn raw_hid_preparsed_data(device: *mut std::ffi::c_void) -> Option<Vec<u64>> {
+    pub(crate) const RIDI_PREPARSEDDATA: u32 = 0x2000_0005;
     #[link(name = "user32")]
     unsafe extern "system" {
         fn GetRawInputDeviceInfoW(
@@ -597,7 +569,7 @@ pub(super) fn raw_hid_preparsed_data(device: *mut std::ffi::c_void) -> Option<Ve
     Some(data)
 }
 
-pub(super) fn active_hid_values(
+pub(crate) fn active_hid_values(
     preparsed_data: &[u64],
     report: &[u8],
 ) -> Option<Vec<HidControlValue>> {
@@ -614,7 +586,7 @@ pub(super) fn active_hid_values(
             report_length: u32,
         ) -> i32;
     }
-    pub(super) const HIDP_STATUS_SUCCESS: i32 = 0x0011_0000;
+    pub(crate) const HIDP_STATUS_SUCCESS: i32 = 0x0011_0000;
     let capacity = unsafe { HidP_MaxDataListLength(0, preparsed_data.as_ptr().cast()) } as usize;
     if capacity == 0 || capacity > 4096 || report.is_empty() {
         return None;
@@ -646,7 +618,7 @@ pub(super) fn active_hid_values(
     )
 }
 
-pub(super) fn raw_hid_reports(raw_data: &[u8], data_offset: usize) -> Option<Vec<Vec<u8>>> {
+pub(crate) fn raw_hid_reports(raw_data: &[u8], data_offset: usize) -> Option<Vec<Vec<u8>>> {
     let header = raw_data.get(data_offset..data_offset.checked_add(8)?)?;
     let report_size = u32::from_le_bytes(header[0..4].try_into().ok()?) as usize;
     let report_count = u32::from_le_bytes(header[4..8].try_into().ok()?) as usize;
@@ -666,8 +638,8 @@ pub(super) fn raw_hid_reports(raw_data: &[u8], data_offset: usize) -> Option<Vec
     Some(reports)
 }
 
-pub(super) fn stop_raw_keyboard_listener() {
-    pub(super) const WM_QUIT: u32 = 0x0012;
+pub(crate) fn stop_raw_keyboard_listener() {
+    pub(crate) const WM_QUIT: u32 = 0x0012;
     #[link(name = "user32")]
     unsafe extern "system" {
         fn PostThreadMessageW(thread_id: u32, message: u32, wparam: usize, lparam: isize) -> i32;

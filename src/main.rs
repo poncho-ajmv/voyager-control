@@ -2,11 +2,11 @@
 
 mod gui;
 mod i18n;
-#[cfg(windows)]
 mod keyboard;
 mod platform;
-use platform::acpi::{query_thermal_zone_counters, read_ec, write_ec};
 mod profiles;
+
+use platform::acpi::{query_thermal_zone_counters, read_ec, write_ec};
 
 use profiles::atomic_write as write_atomic;
 

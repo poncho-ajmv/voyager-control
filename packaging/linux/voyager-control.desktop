@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Voyager Control
+Comment=Read-only hardware status for the Corsair Voyager a1600
+Comment[es]=Estado del hardware de la Corsair Voyager a1600 (solo lectura)
+Exec=voyager-control
+Icon=voyager-control
+Terminal=false
+Categories=System;Monitor;

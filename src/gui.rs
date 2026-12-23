@@ -470,7 +470,7 @@ impl VoyagerApp {
         );
         let _ = UI_CONTEXT.set(context.egui_ctx.clone());
         let mut status = "Conectando con la barra…".to_owned();
-        if let Some(message) = restore_pending_plan() {
+        if let Some(message) = crate::platform::power::restore_pending_plan() {
             status = format!("{status}. {message}");
         }
         let (mut profile_store, profiles_loaded) = match profiles_path()

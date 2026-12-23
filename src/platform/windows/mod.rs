@@ -1,6 +1,16 @@
 use std::path::{Path, PathBuf};
 
+pub(crate) mod acpi;
+pub(crate) mod actions;
+pub(crate) mod desktop;
+pub(crate) mod gif;
+pub(crate) mod gpu;
 pub(crate) mod instance;
+pub(crate) mod network;
+pub(crate) mod power;
+pub(crate) mod raw_input;
+pub(crate) mod resume;
+pub(crate) mod sensors;
 
 pub(crate) fn config_dir() -> Result<PathBuf, &'static str> {
     config_dir_from(std::env::var_os("APPDATA").as_deref().map(Path::new))
@@ -40,12 +50,3 @@ mod tests {
         assert!(config_dir_from(None).is_err());
     }
 }
-pub(crate) mod acpi;
-pub(crate) mod actions;
-pub(crate) mod desktop;
-pub(crate) mod gif;
-pub(crate) mod gpu;
-pub(crate) mod network;
-pub(crate) mod raw_input;
-pub(crate) mod resume;
-pub(crate) mod sensors;

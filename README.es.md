@@ -37,13 +37,13 @@ Desarrollé Voyager Control después de probar iCUE en mi a1600. Encontré error
 
 ## Compatibilidad
 
-Voyager Control es un proyecto independiente, sin afiliación con Corsair. Está diseñado para la **Corsair Voyager a1600** y actualmente solo funciona en Windows.
+Voyager Control es un proyecto independiente, sin afiliación con Corsair. Está diseñado para la **Corsair Voyager a1600** y la versión completa está disponible para Windows.
 
 | Sistema operativo | Estado |
 | :--- | :--- |
 | Windows 11 de 64 bits | Probado en la a1600 |
 | Windows 10 de 64 bits | Compatibilidad sin verificar |
-| Linux | [Planificado](#hoja-de-ruta) |
+| Linux | [Vista previa de solo lectura](#hoja-de-ruta) |
 
 ## Instalación
 
@@ -172,9 +172,24 @@ Antes de compartir un archivo `.voyager`, revisá los fondos de pantalla y las r
 
 ## Hoja de ruta
 
-**Soporte nativo para Linux · Planificado**
+**Soporte nativo para Linux · En desarrollo**
 
-El próximo objetivo es adaptar Voyager Control a Linux para la Corsair Voyager a1600. El trabajo previsto incluye la comunicación con la barra S, la pantalla LCD y el teclado RGB, además de la gestión térmica del equipo. La versión para Linux aún no tiene fecha de lanzamiento.
+La vista previa muestra el uso de RAM, el modelo del equipo, la detección USB de la barra y el teclado, y las zonas térmicas que expone Linux. Todavía no permite cambiar los modos térmicos, programar las teclas S ni controlar la LCD o la iluminación RGB. Estas funciones requieren pruebas en una Voyager a1600 con Linux nativo.
+
+<details>
+<summary><strong>Probar la vista previa de Linux desde el código fuente</strong></summary>
+
+Usá la versión estable actual de Rust y un enlazador de C. La ventana requiere X11 o XWayland, OpenGL y la biblioteca XKB para X11 (`libxkbcommon-x11-0` en Ubuntu). Ejecutá estos comandos desde la raíz del repositorio.
+
+```sh
+cargo test --locked
+cargo run --locked -- --status
+cargo run --locked
+```
+
+Los dos primeros comandos funcionan sin entorno gráfico. Probamos la ventana en Ubuntu 24.04 con WSLg. En WSL, la RAM corresponde a la máquina virtual y los dispositivos físicos o sensores pueden figurar como no disponibles.
+
+</details>
 
 ## Arquitectura
 

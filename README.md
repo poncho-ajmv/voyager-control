@@ -37,13 +37,13 @@ I built Voyager Control after trying iCUE on my a1600. I ran into bugs and perfo
 
 ## Compatibility
 
-Voyager Control is an independent project with no affiliation with Corsair. It is designed for the **Corsair Voyager a1600** and currently runs only on Windows.
+Voyager Control is an independent project with no affiliation with Corsair. It is designed for the **Corsair Voyager a1600** and the full release is available for Windows.
 
 | Operating system | Status |
 | :--- | :--- |
 | Windows 11 (64-bit) | Tested on the a1600 |
 | Windows 10 (64-bit) | Compatibility unverified |
-| Linux | [Planned](#roadmap) |
+| Linux | [Read-only preview](#roadmap) |
 
 ## Installation
 
@@ -172,9 +172,24 @@ Before sharing a `.voyager` file, review its background images and the applicati
 
 ## Roadmap
 
-**Native Linux support · Planned**
+**Native Linux support · In development**
 
-The next goal is to bring Voyager Control to Linux on the Corsair Voyager a1600. Planned work covers the S key bar, LCD, RGB keyboard, and thermal management. There is no release date yet.
+The Linux preview shows memory usage, the system model, USB detection for the bar and keyboard, and thermal zones exposed by Linux. It cannot change thermal modes, program the S keys, or control the LCD or RGB lighting. Those features need testing on a Voyager a1600 running Linux directly.
+
+<details>
+<summary><strong>Try the Linux preview from source</strong></summary>
+
+Use a current stable Rust toolchain and a C linker. The window requires X11 or XWayland, OpenGL and the XKB X11 library (`libxkbcommon-x11-0` on Ubuntu). Run these commands from the repository root.
+
+```sh
+cargo test --locked
+cargo run --locked -- --status
+cargo run --locked
+```
+
+The first two commands work without a display. We tested the window on Ubuntu 24.04 under WSLg. In WSL, memory refers to the virtual machine and physical devices or sensors may appear as unavailable.
+
+</details>
 
 ## Architecture
 

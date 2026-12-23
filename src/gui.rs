@@ -1,5 +1,9 @@
 use super::*;
-use crate::{i18n::Language, network::NetReader, platform::instance::GuiInstance};
+use crate::{
+    i18n::Language,
+    platform::instance::GuiInstance,
+    platform::{gpu::GpuReader, network::NetReader, sensors::*},
+};
 use eframe::egui::{self, Color32, RichText, Vec2};
 use std::{
     collections::{HashMap, HashSet, VecDeque},
@@ -352,7 +356,7 @@ struct VoyagerApp {
     lcd_test_until: Option<Instant>,
     sensor_history: SensorHistory,
     next_sensor_sample: Instant,
-    gpu_reader: Option<crate::gpu::GpuReader>,
+    gpu_reader: Option<GpuReader>,
     next_gpu_probe: Instant,
     net_reader: NetReader,
     disk_reader: Option<DiskReader>,
@@ -1390,7 +1394,7 @@ impl VoyagerApp {
         }
         let now = Instant::now();
         if self.gpu_reader.is_none() && now >= self.next_gpu_probe {
-            self.gpu_reader = crate::gpu::GpuReader::open();
+            self.gpu_reader = GpuReader::open();
             self.next_gpu_probe = now + GPU_RETRY_INTERVAL;
         }
         if !needed {

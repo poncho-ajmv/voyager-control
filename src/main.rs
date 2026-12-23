@@ -1,13 +1,9 @@
 #![cfg_attr(windows, windows_subsystem = "windows")]
 
-#[cfg(windows)]
-mod gpu;
 mod gui;
 mod i18n;
 #[cfg(windows)]
 mod keyboard;
-#[cfg(windows)]
-mod network;
 mod platform;
 mod profiles;
 

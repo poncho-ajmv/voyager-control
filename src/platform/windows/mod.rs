@@ -40,3 +40,6 @@ mod tests {
         assert!(config_dir_from(None).is_err());
     }
 }
+pub(crate) mod gpu;
+pub(crate) mod network;
+pub(crate) mod sensors;

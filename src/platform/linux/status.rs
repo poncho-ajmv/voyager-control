@@ -1,7 +1,7 @@
 use crate::device::{BAR_PRODUCT_ID, KEYBOARD_PRODUCT_ID, VENDOR_ID};
 use std::{fs, path::Path};
 
-fn text(path: &Path) -> Option<String> {
+pub(super) fn text(path: &Path) -> Option<String> {
     let value = fs::read_to_string(path).ok()?;
     let value = value.trim();
     (!value.is_empty()).then(|| value.to_owned())

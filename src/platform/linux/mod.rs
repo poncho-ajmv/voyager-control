@@ -1,4 +1,5 @@
 //! Read-only Linux diagnostics. No HID, ACPI or power plan writes.
+mod report;
 mod status;
 use eframe::egui::{self, Color32, RichText};
 use status::Status;
@@ -33,8 +34,9 @@ pub(crate) fn run() -> Result<(), Box<dyn std::error::Error>> {
             )?;
         }
         [arg] if arg == "--help" || arg == "-h" => println!(
-            "Voyager Control · Linux preview (read-only)\n  voyager-control           Open the status window\n  voyager-control --status  Print hardware and thermal information"
+            "Voyager Control · Linux preview (read-only)\n  voyager-control           Open the status window\n  voyager-control --status  Print hardware and thermal information\n  voyager-control --report  Print details for a bug report"
         ),
+        [arg] if arg == "--report" => print!("{}", report::report(Path::new("/"))),
         [arg] if arg == "--status" => {
             for (label, value) in Status::read(Path::new("/")).rows() {
                 println!("{label}: {value}");

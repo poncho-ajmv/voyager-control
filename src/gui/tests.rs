@@ -1426,7 +1426,7 @@ fn worker_join_waits_for_finished_threads_and_respects_the_deadline() {
 #[test]
 fn image_reports_match_bs010_payload_size_and_terminal_flag() {
     let image = vec![0xA5; BMP_SIZE];
-    let reports = image_reports(&image);
+    let reports: Vec<_> = image_reports(&image).collect();
     assert_eq!(reports.len(), 39);
     assert_eq!(&reports[0][0..2], &[IMAGE_REPORT_ID, IMAGE_COMMAND]);
     assert_eq!(reports[0][3], 0);

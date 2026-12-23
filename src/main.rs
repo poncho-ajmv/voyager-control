@@ -1493,7 +1493,7 @@ fn display_bmp(device: &hidapi::HidDevice, bmp: &[u8]) -> Result<(), Box<dyn Err
     Ok(())
 }
 
-fn image_reports(image: &[u8]) -> Vec<[u8; REPORT_SIZE]> {
+fn image_reports(image: &[u8]) -> impl Iterator<Item = [u8; REPORT_SIZE]> {
     image
         .chunks(MAX_IMAGE_CHUNK)
         .enumerate()
@@ -1507,7 +1507,6 @@ fn image_reports(image: &[u8]) -> Vec<[u8; REPORT_SIZE]> {
             report[REPORT_HEADER_SIZE..REPORT_HEADER_SIZE + chunk.len()].copy_from_slice(chunk);
             report
         })
-        .collect()
 }
 
 fn set_software_mode(device: &hidapi::HidDevice, enabled: bool) -> Result<(), Box<dyn Error>> {

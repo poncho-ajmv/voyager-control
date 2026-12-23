@@ -5,21 +5,20 @@ pub(crate) struct HidControlValue {
     pub(crate) raw_value: u32,
 }
 
-pub(crate) fn bar_press_positions(values: &[HidControlValue]) -> (bool, Vec<u16>) {
+fn bar_press_positions(values: &[HidControlValue]) -> (bool, u8) {
     let mut second_row = false;
-    let mut positions = Vec::new();
+    // Bits 0–5 represent the six physical positions (HID indices 3–8).
+    let mut positions = 0_u8;
     for value in values {
         if value.raw_value == 0 {
             continue;
         }
         match value.data_index {
             BAR_ROW_INDEX => second_row = true,
-            3..=8 => positions.push(value.data_index),
+            3..=8 => positions |= 1 << (value.data_index - 3),
             _ => {}
         }
     }
-    positions.sort_unstable();
-    positions.dedup();
     (second_row, positions)
 }
 
@@ -45,13 +44,11 @@ pub(crate) fn decode_bar_press(
     let previous = previous?;
     let (second_row, positions) = bar_press_positions(active);
     let (_, previous_positions) = bar_press_positions(previous);
-    let mut rising = positions
-        .into_iter()
-        .filter(|position| !previous_positions.contains(position));
-    let position = rising.next()?;
-    if rising.next().is_some() {
+    let rising = positions & !previous_positions;
+    if !rising.is_power_of_two() {
         return None;
     }
+    let position = 3 + rising.trailing_zeros() as u16;
     match (second_row, position) {
         (false, 8) => Some(BarInput::PreviousPage),
         (true, 3) => Some(BarInput::NextPage),

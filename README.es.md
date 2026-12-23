@@ -7,7 +7,7 @@
 <p align="center"><a href="README.md" lang="en">English</a> · <strong>Español</strong></p>
 
 <p align="center">
-  Control térmico, pantalla LCD, teclas S e iluminación RGB para la <strong>Corsair Voyager a1600</strong> en Windows.
+  Alternativa independiente a iCUE para la <strong>Corsair Voyager a1600</strong>. Controlá los modos térmicos, la pantalla LCD, las teclas S y el teclado RGB en Windows sin instalar iCUE.
 </p>
 
 <p align="center">
@@ -49,10 +49,12 @@ Voyager Control es un proyecto independiente, sin afiliación con Corsair. Está
 
 Para los modos térmicos se requiere el controlador Uniwill ACPI, disponible en la [página de controladores de Corsair](https://help.corsair.com/hc/en-us/articles/28092964925453-Voyager-Gaming-Laptop-Drivers).
 
-Si ya tenés `VoyagerControlV2.exe`, abrilo directamente. El repositorio distribuye el código fuente.
+Descargá el **ZIP para Windows x64** desde [GitHub Releases](https://github.com/poncho-ajmv/voyager-control/releases/latest), extraelo y ejecutá `VoyagerControlV2.exe`. Para verificar el archivo, compará su hash SHA-256 con el que figura en `SHA256SUMS.txt` de la misma versión.
 
 <details>
 <summary><strong>Compilar desde el código fuente en Windows</strong></summary>
+
+GitHub Actions compila el ZIP de Windows a partir de la etiqueta de cada versión. Para reconstruir una versión concreta, seleccioná su etiqueta antes de ejecutar estos comandos. Por ejemplo, `git switch --detach v0.1.0` selecciona el código de la versión v0.1.0.
 
 Instalá [Rust mediante rustup](https://www.rust-lang.org/tools/install/) (1.95 o posterior) y Visual Studio C++ Build Tools con el SDK de Windows. Desde la raíz del repositorio, ejecutá estos comandos en PowerShell.
 

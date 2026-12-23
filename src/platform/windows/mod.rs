@@ -40,6 +40,7 @@ mod tests {
         assert!(config_dir_from(None).is_err());
     }
 }
+pub(crate) mod acpi;
 pub(crate) mod actions;
 pub(crate) mod desktop;
 pub(crate) mod gif;

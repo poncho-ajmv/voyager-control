@@ -97,20 +97,22 @@ Agregá relojes, sensores o gráficas desde **Pantalla → + Widget**. Arrastrá
 
 En mis pruebas, pasar de Silencioso a Extremo duplicó las RPM de los ventiladores. El procesador rindió más, pero la temperatura estable apenas bajó de 90 a 89 °C. Por eso agregué dos modos que desactivan el *boost* de la CPU. **Enfriamiento** prioriza bajar la temperatura y **Chill** reduce el ruido a costa de admitir más calor.
 
-### Resultados bajo carga
+### Comparativa de modos bajo carga
 
-Pruebas en una Voyager a1600 con Ryzen 9 6900HS, con los 16 hilos al 100 % durante 3–4 minutos por modo. La temperatura corresponde a la zona del controlador embebido (EC).
+S1–S5 son los accesos predeterminados. Podés asignar Chill a cualquier tecla S. Las temperaturas corresponden a la zona térmica del controlador embebido (EC).
 
-| Modo | Tecla inicial | Ventilación | Temperatura registrada | RPM |
-| :--- | :---: | :--- | ---: | ---: |
-| Silencioso | S1 | Suave | 90 °C | 2.710 |
-| Extremo | S3 | Alta | 89 °C, pico de 95 °C | 5.440 |
-| **Enfriamiento** | S4 | Curva de Extremo | **61 °C** | **3.670** |
-| **Chill** | Asignable | Curva de Silencioso | **69 °C a los 4 min** | **2.310** |
+| Modo | Tecla | Ventilación | Temperatura EC | RPM | Referencia |
+| :--- | :---: | :--- | ---: | ---: | :--- |
+| Silencioso | S1 | Suave | 90 °C | 2.710 | Medición |
+| Equilibrado | S2 | Intermedia | 89–90 °C | ≈4.100 | Estimación |
+| Extremo | S3 | Alta | 89–95 °C | 5.440 | Estable a pico |
+| **Enfriamiento** | S4 | Curva de Extremo | **61 °C** | **3.670** | Medición |
+| Extra | S5 | Perfil Usuario de la BIOS | 89–95 °C | 2.710–5.440 | Solo comparación |
+| **Chill** | Asignable | Curva de Silencioso | **69 °C** | **2.310** | A los 4 minutos |
 
-En Chill, la temperatura todavía subía unos 2 °C por minuto al terminar la prueba. Los 69 °C son una lectura puntual. En Enfriamiento, la temperatura se estabilizó sin tener que reducir el estado máximo del procesador por debajo del 100 %.
+**Condiciones de la prueba.** Probé cada modo medido durante 3–4 minutos en una Voyager a1600 con los 16 hilos del Ryzen 9 6900HS al 100 %. Enfriamiento se estabilizó en 61 °C con el estado máximo del procesador al 100 %. En Chill, la temperatura aún subía unos 2 °C por minuto al terminar la prueba.
 
-**Equilibrado (S2)** ofrece un nivel intermedio de potencia y ventilación. **Extra (S5)** activa el perfil Usuario de la BIOS. Con el cargador de 230 W, [Corsair indica](https://www.corsair.com/us/en/explorer/gamer/gaming-laptops/corsair-voyager/) 130 W para Equilibrado y hasta 155 W para Extra. Ambos quedaron fuera de la prueba térmica.
+**Equilibrado y Extra** quedaron fuera de la prueba. Para Equilibrado se tomaron las temperaturas estables y el promedio de RPM de Silencioso y Extremo. La fila de Extra muestra el intervalo completo de esas dos pruebas solo como comparación. Su comportamiento depende del perfil Usuario de la BIOS. Con el cargador de 230 W, [Corsair indica](https://www.corsair.com/us/en/explorer/gamer/gaming-laptops/corsair-voyager/) 130 W para Equilibrado y hasta 155 W para Extra.
 
 <details>
 <summary>Cuándo limita Voyager el rendimiento de la CPU</summary>

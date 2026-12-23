@@ -97,20 +97,22 @@ Open **Display → + Widget** to add clocks, sensor readings, or charts. Drag wi
 
 In my tests, switching from Quiet to Extreme doubled the fan speed. CPU performance improved, but the steady temperature dropped by just one degree, from 90 °C to 89 °C. I added two modes that disable CPU boost to give users more control over that trade-off. **Cooling** prioritizes lower temperatures. **Chill** favors quieter fans and allows the laptop to run warmer.
 
-### Results under load
+### Thermal modes under load
 
-I tested each mode listed below on a Voyager a1600 with a Ryzen 9 6900HS, running all 16 threads at 100% load for 3–4 minutes per mode. Temperatures reflect the embedded controller (EC) thermal zone.
+S1–S5 are the default shortcuts. You can assign Chill to any S key. Temperatures refer to the embedded controller (EC) thermal zone.
 
-| Mode | Default key | Fan profile | Recorded temperature | RPM |
-| :--- | :---: | :--- | ---: | ---: |
-| Quiet | S1 | Low | 90 °C | 2,710 |
-| Extreme | S3 | High | 89 °C, peak of 95 °C | 5,440 |
-| **Cooling** | S4 | Extreme fan curve | **61 °C** | **3,670** |
-| **Chill** | Assignable | Quiet fan curve | **69 °C at 4 min** | **2,310** |
+| Mode | Key | Fan profile | EC temperature | RPM | Basis |
+| :--- | :---: | :--- | ---: | ---: | :--- |
+| Quiet | S1 | Low | 90 °C | 2,710 | Measured |
+| Balanced | S2 | Intermediate | 89–90 °C | ≈4,100 | Estimate |
+| Extreme | S3 | High | 89–95 °C | 5,440 | Steady to peak |
+| **Cooling** | S4 | Extreme curve | **61 °C** | **3,670** | Measured |
+| Extra | S5 | BIOS User profile | 89–95 °C | 2,710–5,440 | Comparison only |
+| **Chill** | Assignable | Quiet curve | **69 °C** | **2,310** | At 4 minutes |
 
-In Chill mode, the temperature was still rising by about 2 °C per minute at the end of the test. The 69 °C reading is a snapshot. In Cooling mode, the temperature stabilized with the maximum processor state still set to 100%.
+**Test conditions.** I ran all 16 threads of a Ryzen 9 6900HS at 100% on a Voyager a1600 for 3–4 minutes per tested mode. Cooling stabilized at 61 °C with the maximum processor state at 100%. Chill was still warming up by about 2 °C per minute at the end of the test.
 
-**Balanced (S2)** offers a middle ground between power and fan speed. **Extra (S5)** activates the User profile configured in the BIOS. With the 230 W adapter, [Corsair lists](https://www.corsair.com/us/en/explorer/gamer/gaming-laptops/corsair-voyager/) 130 W for Balanced and up to 155 W for Extra. Neither mode was part of the thermal test.
+**Balanced and Extra** were not tested. The Balanced estimate uses the steady temperatures and average fan speed of Quiet and Extreme. The Extra row shows the full span of those two tests for comparison only. Actual behavior depends on the BIOS User profile. With the 230 W adapter, [Corsair lists](https://www.corsair.com/us/en/explorer/gamer/gaming-laptops/corsair-voyager/) 130 W for Balanced and up to 155 W for Extra.
 
 <details>
 <summary>When Voyager limits CPU performance</summary>

@@ -177,7 +177,7 @@ Before sharing a `.voyager` file, review its background images and the applicati
 The Linux preview shows memory usage, the system model, USB detection for the bar and keyboard, and thermal zones exposed by Linux. It cannot change thermal modes, program the S keys, or control the LCD or RGB lighting. Those features need testing on a Voyager a1600 running Linux directly.
 
 <details>
-<summary><strong>Try the Linux preview from source</strong></summary>
+<summary><strong>Try the Linux preview</strong></summary>
 
 Use a current stable Rust toolchain and a C linker. The window requires X11 or XWayland, OpenGL and the XKB X11 library (`libxkbcommon-x11-0` on Ubuntu). Run these commands from the repository root.
 
@@ -188,6 +188,17 @@ cargo run --locked
 ```
 
 The first two commands work without a display. We tested the window on Ubuntu 24.04 under WSLg. In WSL, memory refers to the virtual machine and physical devices or sensors may appear as unavailable.
+
+**Packages.** `bash packaging/linux/build.sh` creates both x86_64 packages in `dist/`, and releases include them starting with [v0.2.0-beta.1](https://github.com/poncho-ajmv/voyager-control/releases). It needs `dpkg-deb`, `mksquashfs`, `objdump`, `curl` and `libxkbcommon-x11-0`. Packages built on Ubuntu 22.04 require glibc 2.35 or later, which covers Ubuntu 22.04, Debian 12 and newer systems.
+
+```sh
+# Debian, Ubuntu and derivatives
+sudo apt install ./voyager-control_*_amd64.deb
+
+# Other distributions
+chmod +x VoyagerControl-*-linux-x86_64.AppImage
+./VoyagerControl-*-linux-x86_64.AppImage
+```
 
 </details>
 
@@ -256,7 +267,7 @@ flowchart LR
 
 ## Support
 
-To report a problem, open **Issues → New issue → Report a bug** on GitHub. Include your Windows version, the steps you took, and what happened. Hide personal information in any screenshots you attach.
+To report a problem, open **Issues → New issue → Report a bug** on GitHub. Include your Windows version or Linux distribution, the steps you took, and what happened. Hide personal information in any screenshots you attach.
 
 ## License
 

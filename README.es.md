@@ -177,7 +177,7 @@ Antes de compartir un archivo `.voyager`, revisá los fondos de pantalla y las r
 La vista previa muestra el uso de RAM, el modelo del equipo, la detección USB de la barra y el teclado, y las zonas térmicas que expone Linux. Todavía no permite cambiar los modos térmicos, programar las teclas S ni controlar la LCD o la iluminación RGB. Estas funciones requieren pruebas en una Voyager a1600 con Linux nativo.
 
 <details>
-<summary><strong>Probar la vista previa de Linux desde el código fuente</strong></summary>
+<summary><strong>Probar la vista previa de Linux</strong></summary>
 
 Usá la versión estable actual de Rust y un enlazador de C. La ventana requiere X11 o XWayland, OpenGL y la biblioteca XKB para X11 (`libxkbcommon-x11-0` en Ubuntu). Ejecutá estos comandos desde la raíz del repositorio.
 
@@ -188,6 +188,17 @@ cargo run --locked
 ```
 
 Los dos primeros comandos funcionan sin entorno gráfico. Probamos la ventana en Ubuntu 24.04 con WSLg. En WSL, la RAM corresponde a la máquina virtual y los dispositivos físicos o sensores pueden figurar como no disponibles.
+
+**Paquetes.** `bash packaging/linux/build.sh` crea los dos paquetes x86_64 en `dist/`, y los Releases los incluyen desde la [v0.2.0-beta.1](https://github.com/poncho-ajmv/voyager-control/releases). Requiere `dpkg-deb`, `mksquashfs`, `objdump`, `curl` y `libxkbcommon-x11-0`. Los paquetes compilados en Ubuntu 22.04 requieren glibc 2.35 o posterior, disponible en Ubuntu 22.04, Debian 12 y sistemas más nuevos.
+
+```sh
+# Debian, Ubuntu y derivadas
+sudo apt install ./voyager-control_*_amd64.deb
+
+# Otras distribuciones
+chmod +x VoyagerControl-*-linux-x86_64.AppImage
+./VoyagerControl-*-linux-x86_64.AppImage
+```
 
 </details>
 
@@ -256,7 +267,7 @@ flowchart LR
 
 ## Soporte
 
-Para informar de un problema, seleccioná **Issues → New issue → Reportar un error** en GitHub. Incluí la versión de Windows, qué hiciste y qué ocurrió. Si adjuntás una captura, ocultá los datos personales.
+Para informar de un problema, seleccioná **Issues → New issue → Report a bug** en GitHub. Incluí la versión de Windows o la distribución de Linux, qué hiciste y qué ocurrió. Si adjuntás una captura, ocultá los datos personales.
 
 ## Licencia
 

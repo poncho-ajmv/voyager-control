@@ -12,12 +12,6 @@ pub(super) fn notify_ui_repaint() {
     }
 }
 
-pub(super) fn reg_command() -> Command {
-    let mut command = Command::new("reg.exe");
-    command.creation_flags(CREATE_NO_WINDOW);
-    command
-}
-
 pub(super) fn start_in_tray_preference() -> bool {
     preferences_path()
         .ok()
@@ -73,58 +67,6 @@ pub(super) fn initial_window_visible(hide_requested: bool, tray_available: bool)
     !(hide_requested && tray_available)
 }
 
-pub(super) fn autostart_entry(exe: &Path, start_in_tray: bool) -> String {
-    let argument = if start_in_tray { " --minimized" } else { "" };
-    format!("\"{}\"{argument}", exe.display())
-}
-
-pub(super) fn autostart_target(start_in_tray: bool) -> Result<String, String> {
-    std::env::current_exe()
-        .map(|exe| autostart_entry(&exe, start_in_tray))
-        .map_err(|error| format!("No se pudo ubicar el ejecutable: {error}"))
-}
-
-pub(super) fn autostart_is_enabled() -> bool {
-    reg_command()
-        .args(["query", AUTOSTART_KEY, "/v", AUTOSTART_VALUE])
-        .output()
-        .is_ok_and(|output| output.status.success())
-}
-
-pub(super) fn set_autostart(enabled: bool, start_in_tray: bool) -> Result<(), String> {
-    if !enabled {
-        reg_command()
-            .args(["delete", AUTOSTART_KEY, "/v", AUTOSTART_VALUE, "/f"])
-            .output()
-            .map_err(|error| format!("No se pudo quitar el inicio automático: {error}"))?;
-        return if autostart_is_enabled() {
-            Err("Windows no quitó el inicio automático para este usuario.".to_owned())
-        } else {
-            Ok(())
-        };
-    }
-    let target = autostart_target(start_in_tray)?;
-    let output = reg_command()
-        .args([
-            "add",
-            AUTOSTART_KEY,
-            "/v",
-            AUTOSTART_VALUE,
-            "/t",
-            "REG_SZ",
-            "/d",
-            &target,
-            "/f",
-        ])
-        .output()
-        .map_err(|error| format!("No se pudo guardar el inicio automático: {error}"))?;
-    if output.status.success() {
-        Ok(())
-    } else {
-        Err("Windows rechazó el inicio automático para este usuario.".to_owned())
-    }
-}
-
 pub(super) fn send_worker_message(messages: &Sender<WorkerMessage>, message: WorkerMessage) {
     let _ = messages.send(message);
     notify_ui_repaint();
@@ -176,26 +118,6 @@ pub(super) fn build_tray_icon(
     Some((tray, show, quit))
 }
 
-pub fn show_error(message: &str) {
-    use std::{ffi::OsStr, os::windows::ffi::OsStrExt};
-    #[link(name = "user32")]
-    unsafe extern "system" {
-        fn MessageBoxW(
-            window: *mut std::ffi::c_void,
-            text: *const u16,
-            title: *const u16,
-            flags: u32,
-        ) -> i32;
-    }
-    let message = tr_text(message);
-    let text: Vec<u16> = OsStr::new(&message).encode_wide().chain(Some(0)).collect();
-    let title: Vec<u16> = OsStr::new("Voyager Control")
-        .encode_wide()
-        .chain(Some(0))
-        .collect();
-    unsafe { MessageBoxW(std::ptr::null_mut(), text.as_ptr(), title.as_ptr(), 0x10) };
-}
-
 pub(super) fn select_image_path() -> Option<std::path::PathBuf> {
     let label = tr_text("Imágenes y GIF (*.gif;*.bmp;*.png;*.jpg;*.jpeg)");
     let filter = format!("{label}\0*.gif;*.bmp;*.png;*.jpg;*.jpeg");
@@ -213,98 +135,14 @@ pub(super) fn select_app_path() -> Option<std::path::PathBuf> {
     )
 }
 
+pub fn show_error(message: &str) {
+    platform::desktop::show_error(&tr_text(message));
+}
 pub(super) fn select_file_path(
     filter_spec: &str,
     dialog_title: &str,
     extension: &str,
     save: bool,
 ) -> Option<std::path::PathBuf> {
-    use std::{ffi::OsString, mem::size_of, os::windows::ffi::OsStringExt, ptr};
-
-    #[repr(C)]
-    struct OpenFileNameW {
-        struct_size: u32,
-        owner: *mut std::ffi::c_void,
-        instance: *mut std::ffi::c_void,
-        filter: *const u16,
-        custom_filter: *mut u16,
-        max_custom_filter: u32,
-        filter_index: u32,
-        file: *mut u16,
-        max_file: u32,
-        file_title: *mut u16,
-        max_file_title: u32,
-        initial_dir: *const u16,
-        title: *const u16,
-        flags: u32,
-        file_offset: u16,
-        file_extension: u16,
-        default_extension: *const u16,
-        custom_data: isize,
-        hook: *mut std::ffi::c_void,
-        template_name: *const u16,
-        reserved: *mut std::ffi::c_void,
-        reserved_value: u32,
-        extended_flags: u32,
-    }
-
-    const _: () = {
-        assert!(size_of::<OpenFileNameW>() == 152);
-        assert!(std::mem::offset_of!(OpenFileNameW, file) == 48);
-        assert!(std::mem::offset_of!(OpenFileNameW, flags) == 96);
-        assert!(std::mem::offset_of!(OpenFileNameW, default_extension) == 104);
-    };
-
-    #[link(name = "comdlg32")]
-    unsafe extern "system" {
-        fn GetOpenFileNameW(dialog: *mut OpenFileNameW) -> i32;
-        fn GetSaveFileNameW(dialog: *mut OpenFileNameW) -> i32;
-    }
-
-    let filter: Vec<u16> = filter_spec.encode_utf16().chain([0, 0]).collect();
-    let title: Vec<u16> = format!("{}\0", tr_text(dialog_title))
-        .encode_utf16()
-        .collect();
-    let default_extension: Vec<u16> = format!("{extension}\0").encode_utf16().collect();
-    let mut file = vec![0_u16; 32_768];
-    let mut dialog = OpenFileNameW {
-        struct_size: size_of::<OpenFileNameW>() as u32,
-        owner: ptr::null_mut(),
-        instance: ptr::null_mut(),
-        filter: filter.as_ptr(),
-        custom_filter: ptr::null_mut(),
-        max_custom_filter: 0,
-        filter_index: 1,
-        file: file.as_mut_ptr(),
-        max_file: file.len() as u32,
-        file_title: ptr::null_mut(),
-        max_file_title: 0,
-        initial_dir: ptr::null(),
-        title: title.as_ptr(),
-        flags: 0x0000_0008 | 0x0000_0800 | if save { 0x0000_0002 } else { 0x0000_1000 },
-        file_offset: 0,
-        file_extension: 0,
-        default_extension: default_extension.as_ptr(),
-        custom_data: 0,
-        hook: ptr::null_mut(),
-        template_name: ptr::null(),
-        reserved: ptr::null_mut(),
-        reserved_value: 0,
-        extended_flags: 0,
-    };
-
-    if unsafe {
-        if save {
-            GetSaveFileNameW(&mut dialog)
-        } else {
-            GetOpenFileNameW(&mut dialog)
-        }
-    } == 0
-    {
-        return None;
-    }
-    let path_len = file.iter().position(|character| *character == 0)?;
-    Some(std::path::PathBuf::from(OsString::from_wide(
-        &file[..path_len],
-    )))
+    platform::desktop::select_file_path(filter_spec, &tr_text(dialog_title), extension, save)
 }

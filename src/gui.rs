@@ -1,4 +1,8 @@
 use super::*;
+use crate::platform::{
+    WindowRect, WorkArea,
+    desktop::{autostart_is_enabled, set_autostart, work_area_for_rect},
+};
 use crate::{
     i18n::Language,
     platform::instance::GuiInstance,
@@ -7,9 +11,7 @@ use crate::{
 use eframe::egui::{self, Color32, RichText, Vec2};
 use std::{
     collections::{HashMap, HashSet, VecDeque},
-    os::windows::process::CommandExt,
     path::Path,
-    process::Command,
     sync::{
         Arc, Mutex, OnceLock,
         atomic::{AtomicBool, AtomicU8, AtomicU32, Ordering},
@@ -116,16 +118,14 @@ fn error_text() -> Color32 {
 fn selected_row() -> Color32 {
     theme_color(BASE7, Color32::from_rgb(255, 239, 174))
 }
-const BAR_REPORT_ID: u8 = 0x01;
-const BAR_ROW_INDEX: u16 = 2;
-const AUTOSTART_KEY: &str = r"HKCU\Software\Microsoft\Windows\CurrentVersion\Run";
-const AUTOSTART_VALUE: &str = "VoyagerControl";
-const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 const TRAY_UNAVAILABLE_MESSAGE: &str =
     "No se pudo crear el icono de la bandeja; la ventana permanecerá visible.";
 const KEYBOARD_RETRY_INTERVAL: Duration = Duration::from_secs(2);
 const GPU_RETRY_INTERVAL: Duration = Duration::from_secs(15);
 const EXTRA_MODE_HELP: &str = "Extra activa el perfil Usuario de la BIOS.";
+
+const BAR_REPORT_ID: u8 = 0x01;
+const BAR_ROW_INDEX: u16 = 2;
 
 #[derive(Default)]
 struct LcdAnimationFrame(Mutex<Option<Vec<u8>>>);
@@ -1704,8 +1704,7 @@ impl VoyagerApp {
             return;
         }
         if let Some(window) = frame.winit_window() {
-            use winit::platform::windows::WindowExtWindows as _;
-            window.set_skip_taskbar(true);
+            platform::desktop::set_skip_taskbar(window, true);
         }
         context.send_viewport_cmd(egui::ViewportCommand::Visible(false));
         self.window_visible = false;
@@ -1715,8 +1714,7 @@ impl VoyagerApp {
 
     fn show_window(&mut self, context: &egui::Context, frame: &mut eframe::Frame) {
         if let Some(window) = frame.winit_window() {
-            use winit::platform::windows::WindowExtWindows as _;
-            window.set_skip_taskbar(false);
+            platform::desktop::set_skip_taskbar(window, false);
         }
         context.send_viewport_cmd(egui::ViewportCommand::Minimized(false));
         context.send_viewport_cmd(egui::ViewportCommand::Visible(true));

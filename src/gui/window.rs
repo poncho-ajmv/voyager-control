@@ -7,43 +7,6 @@ pub(super) const WINDOW_CHECK_INTERVAL: Duration = Duration::from_millis(500);
 pub(super) const WINDOW_SAVE_DELAY: Duration = Duration::from_millis(750);
 pub(super) const MIN_WINDOW_SIZE: [f32; 2] = [1040.0, 720.0];
 
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub(super) struct WindowRect {
-    pub(super) x: i32,
-    pub(super) y: i32,
-    pub(super) width: u32,
-    pub(super) height: u32,
-}
-
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub(super) struct WorkArea {
-    pub(super) left: i32,
-    pub(super) top: i32,
-    pub(super) right: i32,
-    pub(super) bottom: i32,
-}
-
-#[repr(C)]
-pub(super) struct WindowsRect {
-    pub(super) left: i32,
-    pub(super) top: i32,
-    pub(super) right: i32,
-    pub(super) bottom: i32,
-}
-
-#[repr(C)]
-pub(super) struct MonitorInfo {
-    pub(super) size: u32,
-    pub(super) monitor: WindowsRect,
-    pub(super) work: WindowsRect,
-    pub(super) flags: u32,
-}
-
-unsafe extern "system" {
-    pub(super) fn MonitorFromRect(rect: *const WindowsRect, flags: u32) -> isize;
-    pub(super) fn GetMonitorInfoW(monitor: isize, info: *mut MonitorInfo) -> i32;
-}
-
 pub(super) fn window_state_path() -> Result<std::path::PathBuf, Box<dyn std::error::Error>> {
     Ok(crate::app_data_directory()?.join("window.bin"))
 }
@@ -120,44 +83,6 @@ pub(super) fn current_window_rect(window: &winit::window::Window) -> Option<Wind
         y: position.y,
         width: size.width,
         height: size.height,
-    })
-}
-
-pub(super) fn work_area_for_rect(rect: WindowRect) -> Option<WorkArea> {
-    let bounds = WindowsRect {
-        left: rect.x,
-        top: rect.y,
-        right: rect.x.saturating_add(i32::try_from(rect.width).ok()?),
-        bottom: rect.y.saturating_add(i32::try_from(rect.height).ok()?),
-    };
-    let monitor = unsafe { MonitorFromRect(&bounds, 2) };
-    if monitor == 0 {
-        return None;
-    }
-    let mut info = MonitorInfo {
-        size: std::mem::size_of::<MonitorInfo>() as u32,
-        monitor: WindowsRect {
-            left: 0,
-            top: 0,
-            right: 0,
-            bottom: 0,
-        },
-        work: WindowsRect {
-            left: 0,
-            top: 0,
-            right: 0,
-            bottom: 0,
-        },
-        flags: 0,
-    };
-    if unsafe { GetMonitorInfoW(monitor, &mut info) } == 0 {
-        return None;
-    }
-    Some(WorkArea {
-        left: info.work.left,
-        top: info.work.top,
-        right: info.work.right,
-        bottom: info.work.bottom,
     })
 }
 

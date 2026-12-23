@@ -139,11 +139,11 @@ fn blank_profile_snapshot_uses_factory_values() {
 fn autostart_entry_quotes_the_executable_path() {
     let exe = Path::new(r"C:\Program Files\Voyager Control\voyager-control.exe");
     assert_eq!(
-        autostart_entry(exe, true),
+        crate::platform::desktop::autostart_entry(exe, true),
         r#""C:\Program Files\Voyager Control\voyager-control.exe" --minimized"#
     );
     assert_eq!(
-        autostart_entry(exe, false),
+        crate::platform::desktop::autostart_entry(exe, false),
         r#""C:\Program Files\Voyager Control\voyager-control.exe""#
     );
 }

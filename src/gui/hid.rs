@@ -28,6 +28,8 @@ pub(super) fn mode_worker(
     }
 }
 
+const HID_IDLE_WAIT: Duration = Duration::from_millis(100);
+
 pub(super) fn hid_worker(
     messages: Sender<WorkerMessage>,
     commands: Receiver<WorkerCommand>,
@@ -85,8 +87,14 @@ pub(super) fn hid_worker(
             if HID_RECONNECT_REQUESTED.load(Ordering::Relaxed) {
                 break;
             }
+            // Duerme hasta la próxima orden; el plazo mantiene la reconexión y el aviso periódico.
+            let mut next_command = match commands.recv_timeout(HID_IDLE_WAIT) {
+                Ok(command) => Some(command),
+                Err(mpsc::RecvTimeoutError::Timeout) => None,
+                Err(mpsc::RecvTimeoutError::Disconnected) => return,
+            };
             let mut pending_keyboard_frame = None;
-            while let Ok(command) = commands.try_recv() {
+            while let Some(command) = next_command.take().or_else(|| commands.try_recv().ok()) {
                 if stop.load(Ordering::Relaxed) {
                     return;
                 }
@@ -200,6 +208,8 @@ pub(super) fn hid_worker(
                             }
                         }
                     }
+                    // Solo despierta al hilo; el cuadro se toma de `lcd_animation` más abajo.
+                    WorkerCommand::LcdFrameReady => {}
                     WorkerCommand::Stop => return,
                 }
             }
@@ -251,7 +261,8 @@ pub(super) fn hid_worker(
             if reconnect || stop.load(Ordering::Relaxed) {
                 break;
             }
-            match device.read_timeout(&mut report, 10) {
+            // Sin espera: solo descarta informes y detecta si se desconectó la barra.
+            match device.read_timeout(&mut report, 0) {
                 Ok(_) => {}
                 Err(error) => {
                     send_worker_message(
@@ -587,7 +598,7 @@ pub(super) fn wait_before_reconnect(
         if remaining.is_zero() || HID_RECONNECT_REQUESTED.load(Ordering::Relaxed) {
             return false;
         }
-        match commands.recv_timeout(remaining.min(Duration::from_millis(100))) {
+        match commands.recv_timeout(remaining.min(HID_IDLE_WAIT)) {
             Ok(WorkerCommand::Stop) | Err(mpsc::RecvTimeoutError::Disconnected) => return true,
             Ok(WorkerCommand::SetKeyboardColors(colors)) => {
                 send_worker_message(
@@ -600,6 +611,7 @@ pub(super) fn wait_before_reconnect(
                     send_worker_message(messages, WorkerMessage::KeyboardReady(false));
                 }
             }
+            Ok(WorkerCommand::LcdFrameReady) => {}
             Ok(_) => {
                 send_worker_message(
                     messages,

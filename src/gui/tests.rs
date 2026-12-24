@@ -14,6 +14,26 @@ fn lcd_animation_keeps_only_the_latest_frame_while_the_writer_is_busy() {
 }
 
 #[test]
+fn lcd_frame_wakeups_are_silent_while_the_bar_is_disconnected() {
+    let (commands, command_rx) = mpsc::channel();
+    let (messages, message_rx) = mpsc::channel();
+    commands.send(WorkerCommand::LcdFrameReady).unwrap();
+    commands.send(WorkerCommand::Stop).unwrap();
+    let mut keyboard = KeyboardWriter {
+        device: None,
+        software_mode: false,
+    };
+    assert!(wait_before_reconnect(
+        &hidapi::HidApi::new().unwrap(),
+        &mut keyboard,
+        &command_rx,
+        &messages,
+        &AtomicBool::new(false),
+    ));
+    assert!(message_rx.try_recv().is_err());
+}
+
+#[test]
 fn window_state_round_trips_and_rejects_invalid_data() {
     let rect = WindowRect {
         x: -1920,

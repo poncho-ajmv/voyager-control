@@ -150,6 +150,7 @@ enum WorkerCommand {
     SetKeyboardColors(Vec<[u8; 3]>),
     AnimateKeyboardColors(Vec<[u8; 3]>),
     RestoreFirmwareDisplay,
+    LcdFrameReady,
     Stop,
 }
 
@@ -906,7 +907,7 @@ impl VoyagerApp {
         {
             if self.gif_playing {
                 let image = self.compose_active_frame();
-                self.lcd_animation.replace(image);
+                self.send_lcd_frame(image);
                 self.preview_dirty = true;
             } else if self.push_active_page() {
                 self.preview_dirty = true;
@@ -1017,7 +1018,7 @@ impl VoyagerApp {
             let delay = self.gif_frames[self.gif_frame_index].1;
             if self.connected && !self.lcd_profile_dirty {
                 let image = self.compose_active_frame();
-                self.lcd_animation.replace(image);
+                self.send_lcd_frame(image);
             }
             self.next_gif_frame = Instant::now() + delay;
             self.preview_dirty = true;
@@ -1866,6 +1867,11 @@ impl VoyagerApp {
                 }
             }
         }
+    }
+
+    fn send_lcd_frame(&self, image: Vec<u8>) {
+        self.lcd_animation.replace(image);
+        let _ = self.commands.send(WorkerCommand::LcdFrameReady);
     }
 
     fn schedule_repaint(&self, context: &egui::Context) {

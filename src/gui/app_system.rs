@@ -1,4 +1,4 @@
-//! Sección Sistema: inicio con Windows, respaldos, conexión y modos térmicos.
+//! Sección Sistema: inicio automático, respaldos, conexión y modos térmicos.
 
 use super::*;
 
@@ -27,12 +27,12 @@ impl VoyagerApp {
                 ui.label(estado_heading("Inicio y bandeja"));
                 ui.separator();
                 ui.horizontal(|ui| {
-                    ui.label(rich_text("Inicio con Windows").size(13.0).strong().color(text()));
+                    ui.label(rich_text(platform::STARTUP_LABEL).size(13.0).strong().color(text()));
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                         let active = self.autostart_enabled;
                         let green = success_text();
-                        if settings_switch(ui, active, "Inicio con Windows", green)
-                            .on_hover_text(tr_text("Inicio con Windows"))
+                        if settings_switch(ui, active, platform::STARTUP_LABEL, green)
+                            .on_hover_text(tr_text(platform::STARTUP_LABEL))
                             .clicked()
                         {
                             self.update_autostart(!active);

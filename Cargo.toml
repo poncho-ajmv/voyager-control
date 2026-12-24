@@ -2,20 +2,27 @@
 name = "voyager-control"
 version = "0.2.0-beta.2"
 edition = "2024"
-description = "Aplicación de Windows para los modos térmicos, teclas S, LCD y teclado RGB de la Corsair Voyager a1600"
+description = "Aplicación de Windows y Linux para los modos térmicos, teclas S, LCD y teclado RGB de la Corsair Voyager a1600"
 license-file = "LICENSE"
 
 [dependencies]
 eframe = { version = "0.36.1", default-features = false, features = ["default_fonts", "glow"] }
+winit = { version = "0.30.13", default-features = false }
+ctrlc = "3.4"
+image = { version = "0.25.10", default-features = false, features = ["bmp", "jpeg", "png"] }
 
 [target.'cfg(target_os = "linux")'.dependencies]
 # Enable X11 for the existing OpenGL backend.
 glutin-winit = { version = "0.5", default-features = false, features = ["glx"] }
+ctrlc = { version = "3.4", features = ["termination"] }
+image = { version = "0.25.10", default-features = false, features = ["gif"] }
+hidapi = { version = "2.6", default-features = false, features = ["linux-native-basic-udev"] }
+libc = "0.2"
+# D-Bus tray icon; the default backend needs GTK.
+tray-icon = { version = "0.26", default-features = false, features = ["ksni"] }
+zbus = { version = "5", default-features = false, features = ["async-io", "blocking-api"] }
 
 [target.'cfg(windows)'.dependencies]
-winit = { version = "0.30.13", default-features = false }
-ctrlc = "3.4"
-image = { version = "0.25.10", default-features = false, features = ["bmp", "jpeg", "png"] }
 tray-icon = { version = "0.26", default-features = false }
 hidapi = { version = "2.6", default-features = false, features = ["windows-native"] }
 windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Security", "Win32_System_Threading", "Win32_System_Power", "Win32_UI_Input", "Win32_UI_WindowsAndMessaging", "Win32_NetworkManagement_IpHelper", "Win32_NetworkManagement_Ndis"] }

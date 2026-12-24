@@ -1,5 +1,5 @@
 //! Modos administrados por Voyager: combinan la curva de ventiladores de un modo del EC con el
-//! procesador sin boost desde el plan de energía de Windows, y un control de temperatura.
+//! procesador sin boost desde el sistema operativo, y un control de temperatura.
 //!
 //! - **Enfriamiento:** ventiladores de Extremo; busca 62–66 °C con un máximo de 70 °C.
 //! - **Chill:** ventiladores de Silencioso; acepta temperaturas como las de Extremo con un tope.
@@ -240,7 +240,7 @@ impl VoyagerApp {
     }
 
     /// Termina el modo administrado y restaura el plan de energía original.
-    /// Devuelve `false` si Windows no aceptó la restauración; la copia queda para el próximo arranque.
+    /// Devuelve `false` si el sistema no aceptó la restauración; la copia queda para el próximo arranque.
     pub(super) fn stop_managed(&mut self) -> bool {
         let Some(session) = self.managed.take() else {
             return true;
@@ -347,6 +347,7 @@ mod tests {
     /// Prueba manual en Windows: `cargo test -- --ignored cooling_session_restores`.
     /// Limita el plan activo un instante y comprueba que vuelve exactamente a su estado.
     #[test]
+    #[cfg(windows)]
     #[ignore = "modifica el plan de energía activo"]
     fn cooling_session_restores_the_active_plan() {
         let before = ProcessorPlan::read_active().expect("leer el plan activo");

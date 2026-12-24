@@ -733,7 +733,7 @@ impl VoyagerApp {
                     [ui.available_width(), 28.0],
                     egui::TextEdit::singleline(&mut self.app_targets[index])
                         .font(egui::TextStyle::Button)
-                        .hint_text(tr_text("C:\\ruta\\app.exe, C:\\carpeta o https://sitio")),
+                        .hint_text(tr_text(platform::APP_TARGET_HINT)),
                 );
                 app_target_changed |= target_response.changed();
                 ui.horizontal_wrapped(|ui| {

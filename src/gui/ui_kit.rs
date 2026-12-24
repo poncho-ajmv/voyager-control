@@ -54,19 +54,21 @@ pub(super) fn style_application(context: &eframe::CreationContext<'_>, dark: boo
             "../../assets/Saira-SemiBold.ttf"
         ))),
     );
+    // Los símbolos que no tengan las fuentes propias salen de las predeterminadas de egui.
+    let proportional = fonts
+        .families
+        .entry(egui::FontFamily::Proportional)
+        .or_default();
+    proportional.push("Hack".to_owned());
+    let fallback = proportional.clone();
     let saira_fonts = fonts.families.entry(bar_label_family()).or_default();
     saira_fonts.push("Saira".to_owned());
-    if fonts.font_data.contains_key("Segoe UI") {
-        saira_fonts.push("Segoe UI".to_owned());
-    }
+    saira_fonts.extend(fallback.iter().cloned());
     let heading_fonts = fonts.families.entry(heading_family()).or_default();
     if fonts.font_data.contains_key("Bahnschrift") {
         heading_fonts.push("Bahnschrift".to_owned());
     }
-    if fonts.font_data.contains_key("Segoe UI") {
-        heading_fonts.push("Segoe UI".to_owned());
-    }
-    heading_fonts.push("Ubuntu-Light".to_owned());
+    heading_fonts.extend(fallback);
     context.egui_ctx.set_fonts(fonts);
 
     let mut dark_visuals = egui::Visuals::dark();

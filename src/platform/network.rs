@@ -1,9 +1,4 @@
-use std::{collections::HashMap, ptr, slice, time::Instant};
-
-use windows_sys::Win32::NetworkManagement::{
-    IpHelper::{FreeMibTable, GetIfTable2, MIB_IF_ROW2, MIB_IF_TABLE2},
-    Ndis::IfOperStatusUp,
-};
+use std::{collections::HashMap, time::Instant};
 
 type Counters = HashMap<u64, (u64, u64)>;
 
@@ -38,7 +33,13 @@ impl NetReader {
     }
 }
 
+#[cfg(windows)]
 fn interface_counters() -> Option<Counters> {
+    use std::{ptr, slice};
+    use windows_sys::Win32::NetworkManagement::{
+        IpHelper::{FreeMibTable, GetIfTable2, MIB_IF_ROW2, MIB_IF_TABLE2},
+        Ndis::IfOperStatusUp,
+    };
     const SOFTWARE_LOOPBACK: u32 = 24;
     let mut table: *mut MIB_IF_TABLE2 = ptr::null_mut();
     unsafe {
@@ -57,6 +58,27 @@ fn interface_counters() -> Option<Counters> {
         FreeMibTable(table.cast());
         Some(counters)
     }
+}
+
+#[cfg(target_os = "linux")]
+fn interface_counters() -> Option<Counters> {
+    use std::os::unix::fs::MetadataExt;
+    // Solo adaptadores físicos: una VPN o un contenedor contarían dos veces el mismo tráfico.
+    let adapters = std::fs::read_dir("/sys/class/net").ok()?.flatten();
+    let counters = adapters.filter(|adapter| adapter.path().join("device").exists());
+    Some(
+        counters
+            .filter_map(|adapter| {
+                let path = adapter.path();
+                let bytes = |name: &str| {
+                    let value = std::fs::read_to_string(path.join("statistics").join(name));
+                    value.ok()?.trim().parse().ok()
+                };
+                let id = path.metadata().ok()?.ino();
+                Some((id, (bytes("rx_bytes")?, bytes("tx_bytes")?)))
+            })
+            .collect(),
+    )
 }
 
 #[cfg(test)]

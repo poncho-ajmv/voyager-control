@@ -6,11 +6,17 @@ pub(crate) mod desktop;
 pub(crate) mod gif;
 pub(crate) mod gpu;
 pub(crate) mod instance;
-pub(crate) mod network;
 pub(crate) mod power;
 pub(crate) mod raw_input;
 pub(crate) mod resume;
 pub(crate) mod sensors;
+
+pub(crate) const STARTUP_LABEL: &str = "Inicio con Windows";
+pub(crate) const NO_STARTUP_LABEL: &str = "No inicia con Windows";
+pub(crate) const APP_TARGET_HINT: &str = r"C:\ruta\app.exe, C:\carpeta o https://sitio";
+pub(crate) const APP_FILTER: (&str, &str) = ("Aplicaciones (*.exe;*.lnk)", "*.exe;*.lnk");
+/// Windows abre los dispositivos HID sin permisos adicionales.
+pub(crate) const HID_ACCESS_HINT: &str = "";
 
 pub(crate) fn config_dir() -> Result<PathBuf, &'static str> {
     config_dir_from(std::env::var_os("APPDATA").as_deref().map(Path::new))

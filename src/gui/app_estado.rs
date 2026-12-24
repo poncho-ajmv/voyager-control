@@ -189,15 +189,15 @@ impl VoyagerApp {
                 (None, false) => tr_text("Abre la ventana sin perfil de inicio"),
             }
         } else {
-            tr_text("No inicia con Windows")
+            tr_text(platform::NO_STARTUP_LABEL)
         };
         ui.horizontal(|ui| {
-            if estado_settings_link(ui, "Inicio con Windows") {
+            if estado_settings_link(ui, platform::STARTUP_LABEL) {
                 self.select_section(crate::profiles::Section::Sistema);
             }
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                if settings_switch(ui, self.autostart_enabled, "Inicio con Windows", good)
-                    .on_hover_text(tr_text("Inicio con Windows"))
+                if settings_switch(ui, self.autostart_enabled, platform::STARTUP_LABEL, good)
+                    .on_hover_text(tr_text(platform::STARTUP_LABEL))
                     .clicked()
                 {
                     self.update_autostart(!self.autostart_enabled);

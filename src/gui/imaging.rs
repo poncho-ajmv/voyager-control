@@ -124,7 +124,7 @@ pub(super) fn draw_bitmap_text_percent(
     }
 }
 
-pub(super) fn fit_image_to_lcd(source: &image::RgbaImage) -> image::RgbImage {
+pub(crate) fn fit_image_to_lcd(source: &image::RgbaImage) -> image::RgbImage {
     let target_width = u32::from(DISPLAY_WIDTH);
     let target_height = u32::from(DISPLAY_HEIGHT);
     let scale = (f64::from(target_width) / f64::from(source.width()))

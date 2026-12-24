@@ -135,6 +135,7 @@ fn blank_profile_snapshot_uses_factory_values() {
     );
 }
 
+#[cfg(windows)]
 #[test]
 fn autostart_entry_quotes_the_executable_path() {
     let exe = Path::new(r"C:\Program Files\Voyager Control\voyager-control.exe");
@@ -1950,6 +1951,7 @@ fn hid_data_signature_encodes_report_id_index_and_value() {
     );
 }
 
+#[cfg(windows)]
 #[test]
 fn raw_input_consumer_reports_preserve_unknown_data_for_diagnostics() {
     let data_offset = 24;
@@ -1968,6 +1970,7 @@ fn raw_input_consumer_reports_preserve_unknown_data_for_diagnostics() {
     assert_eq!(raw_hid_reports(&raw[..raw.len() - 1], data_offset), None);
 }
 
+#[cfg(windows)]
 #[test]
 fn raw_keyboard_event_decodes_extended_press_and_release() {
     let offset = std::mem::size_of::<RawInputHeader>();
@@ -2000,6 +2003,7 @@ fn raw_keyboard_event_decodes_extended_press_and_release() {
     assert_eq!(raw_keyboard_event(&raw, offset), Some((0x4B, true, false)));
 }
 
+#[cfg(windows)]
 #[test]
 fn raw_keyboard_press_ignores_repeat_until_release() {
     assert!(raw_keyboard_pressed(usize::MAX, 0x1E, false, true));
@@ -2009,6 +2013,7 @@ fn raw_keyboard_press_ignores_repeat_until_release() {
     assert!(!raw_keyboard_pressed(usize::MAX, 0x1E, false, false));
 }
 
+#[cfg(windows)]
 #[test]
 fn raw_hid_reports_use_the_report_size_supplied_by_windows() {
     let data_offset = 24;

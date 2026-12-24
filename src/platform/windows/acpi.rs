@@ -70,6 +70,10 @@ fn check_voyager_model() -> Result<(), Box<dyn Error>> {
     Ok(())
 }
 
+pub(crate) const EC_SOURCE: &str = r"\\.\ACPIDriver";
+pub(crate) const ZONES_SOURCE: &str =
+    "Contador WMI (Win32_PerfFormattedData_Counters_ThermalZoneInformation)";
+
 pub(crate) fn read_ec(address: u32) -> Result<[u8; 4], Box<dyn Error>> {
     ensure_voyager_model()?;
     let mut output = [0_u8; 4];

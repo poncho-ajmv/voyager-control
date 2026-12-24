@@ -112,6 +112,22 @@ pub(super) fn report(root: &Path) -> String {
         let value = text(&root.join(file)).unwrap_or_else(|| "unavailable".into());
         let _ = writeln!(out, "{file}: {value}");
     }
+    out.push_str("\n[control]\n");
+    for file in [
+        "proc/acpi/call",
+        "usr/bin/pkexec",
+        &super::helper::PACKAGE_HELPER[1..],
+        &super::helper::LOCAL_HELPER[1..],
+        "usr/lib/udev/rules.d/70-voyager-control.rules",
+        &super::setup::RULES[1..],
+        &super::setup::POLICY[1..],
+    ] {
+        let found = root.join(file).exists();
+        let _ = writeln!(out, "{file}: {}", if found { "present" } else { "missing" });
+    }
+    for (name, millidegrees) in super::acpi::zones(root) {
+        let _ = writeln!(out, "{name}: {millidegrees}");
+    }
     out.push_str("\n[corsair hid]\n");
     corsair_hid(root, &mut out);
     out.push_str("\n[sensors]\n");

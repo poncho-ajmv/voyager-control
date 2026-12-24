@@ -6,6 +6,11 @@ pub(crate) fn set_skip_taskbar(window: &winit::window::Window, skip: bool) {
     use winit::platform::windows::WindowExtWindows;
     window.set_skip_taskbar(skip);
 }
+
+pub(crate) fn tray_available() -> bool {
+    true
+}
+
 const AUTOSTART_KEY: &str = r"HKCU\Software\Microsoft\Windows\CurrentVersion\Run";
 const AUTOSTART_VALUE: &str = "VoyagerControl";
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;

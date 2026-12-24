@@ -1,5 +1,5 @@
 use device::{BAR_PRODUCT_ID, KEYBOARD_PRODUCT_ID, VENDOR_ID};
-use platform::acpi::{query_thermal_zone_counters, read_ec, write_ec};
+use platform::acpi::{EC_SOURCE, ZONES_SOURCE, query_thermal_zone_counters, read_ec, write_ec};
 
 use profiles::atomic_write as write_atomic;
 
@@ -225,6 +225,7 @@ fn valid_page(page: &LcdPage) -> bool {
         })
 }
 
+#[cfg(windows)]
 fn should_attach_console(args: &[String]) -> bool {
     args.len() > 1 && !(args.len() == 2 && args[1] == "--minimized")
 }
@@ -323,6 +324,10 @@ fn main() -> Result<(), Box<dyn Error>> {
     if should_attach_console(&args) {
         platform::attach_console();
     }
+    #[cfg(target_os = "linux")]
+    if platform::run_command(&args)? {
+        return Ok(());
+    }
     if args.iter().any(|arg| arg == "--help" || arg == "-h") {
         println!(
             "Voyager Control\n\
@@ -330,11 +335,18 @@ fn main() -> Result<(), Box<dyn Error>> {
              --mode quiet|balanced|extreme: seleccionar modo\n\
              --restore-bar-mode: devolver la barra a su modo normal\n\
              --lcd-info: detectar la barra y consultar la resolución\n\
-             --thermal: leer la zona térmica EC y compararla con el contador WMI\n\
+             --thermal: leer la zona térmica EC y compararla con las zonas del sistema\n\
              --fill-color RRGGBB: pintar la LCD de un color\n\
              --software-mode: mostrar informes HID\n\
              --display-bmp archivo.bmp: enviar imagen 160×80 a la LCD\n\
              --minimized: abrir la interfaz oculta en la bandeja"
+        );
+        #[cfg(target_os = "linux")]
+        println!(
+            "--status: mostrar el hardware detectado\n\
+             --report: mostrar los datos para reportar un problema\n\
+             --setup: instalar los permisos de la AppImage (con sudo)\n\
+             --remove-setup: quitar esos permisos (con sudo)"
         );
         return Ok(());
     }
@@ -1346,7 +1358,7 @@ fn thermal_celsius_from_raw(raw: u8) -> Result<f32, Box<dyn Error>> {
 fn run_thermal_diagnostic() -> Result<(), Box<dyn Error>> {
     let raw = read_thermal_zone_raw()?;
     let xhpp = raw & 0x7F;
-    println!("Zona térmica EC · \\\\.\\ACPIDriver, registro {EC_THERMAL_ZONE_ADDRESS:#05X}");
+    println!("Zona térmica EC · {EC_SOURCE}, registro {EC_THERMAL_ZONE_ADDRESS:#05X}");
     println!(
         "  XHPP = {xhpp} (crudo {raw:#04X}, bit alto {})",
         if raw & 0x80 != 0 { "activo" } else { "apagado" }
@@ -1363,9 +1375,9 @@ fn run_thermal_diagnostic() -> Result<(), Box<dyn Error>> {
         Ok(csv) => {
             let zones = parse_thermal_zone_csv(&csv);
             if zones.is_empty() {
-                println!("El contador WMI no devolvió zonas térmicas.");
+                println!("El sistema no devolvió zonas térmicas.");
             } else {
-                println!("Contador WMI (Win32_PerfFormattedData_Counters_ThermalZoneInformation):");
+                println!("{ZONES_SOURCE}:");
                 for (name, celsius) in zones {
                     match celsius {
                         Some(value) => match ec_celsius.map(|ec| value - ec) {
@@ -1382,7 +1394,7 @@ fn run_thermal_diagnostic() -> Result<(), Box<dyn Error>> {
                 );
             }
         }
-        Err(error) => println!("No se pudo consultar el contador WMI: {error}"),
+        Err(error) => println!("No se pudieron consultar las zonas del sistema: {error}"),
     }
     println!();
     println!("La zona EC no equivale al paquete de CPU; la correlación aún no está comprobada.");
@@ -1522,6 +1534,7 @@ mod tests {
     use std::cell::Cell;
 
     #[test]
+    #[cfg(windows)]
     fn minimized_gui_does_not_attach_console() {
         assert!(!should_attach_console(&[]));
         assert!(!should_attach_console(&[

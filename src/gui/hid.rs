@@ -1,4 +1,4 @@
-//! Worker HID de la barra y el teclado, modo térmico y reanudación de Windows.
+//! Worker HID de la barra y el teclado, modo térmico y reanudación del equipo.
 
 use super::*;
 
@@ -290,7 +290,7 @@ pub(super) fn open_bar(api: &hidapi::HidApi) -> Result<(hidapi::HidDevice, u16, 
         .ok_or_else(|| "No se encontró la barra CORSAIR 1B1C:0D02.".to_owned())?;
     let device = info
         .open_device(api)
-        .map_err(|error| format!("No se abrió la barra: {error}"))?;
+        .map_err(|error| format!("No se abrió la barra: {error}{}", platform::HID_ACCESS_HINT))?;
     let mut display_info = [0_u8; 32];
     display_info[0] = DISPLAY_INFO_REPORT_ID;
     device
@@ -489,9 +489,12 @@ impl KeyboardWriter {
                         && device.usage() == KEYBOARD_USAGE
                 })
                 .ok_or_else(|| "No se encontró el teclado CORSAIR 1B1C:1BD0.".to_owned())?;
-            let device = info
-                .open_device(api)
-                .map_err(|error| format!("No se abrió el teclado: {error}"))?;
+            let device = info.open_device(api).map_err(|error| {
+                format!(
+                    "No se abrió el teclado: {error}{}",
+                    platform::HID_ACCESS_HINT
+                )
+            })?;
             self.device = Some(device);
             self.software_mode = false;
         }

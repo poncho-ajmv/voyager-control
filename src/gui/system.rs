@@ -1,4 +1,4 @@
-//! Bandeja del sistema, arranque con Windows y diálogos de archivos.
+//! Bandeja del sistema, inicio automático y diálogos de archivos.
 
 use super::*;
 
@@ -102,6 +102,9 @@ pub(super) fn tray_icon_for_mode(mode: Option<PerformanceMode>) -> Option<Icon> 
 pub(super) fn build_tray_icon(
     mode: Option<PerformanceMode>,
 ) -> Option<(TrayIcon, MenuItem, MenuItem)> {
+    if !platform::desktop::tray_available() {
+        return None;
+    }
     let icon = tray_icon_for_mode(mode)?;
     let show = MenuItem::with_id(TRAY_MENU_SHOW_ID, tr_text("Mostrar ventana"), true, None);
     let quit = MenuItem::with_id(TRAY_MENU_QUIT_ID, tr_text("Salir"), true, None);
@@ -125,8 +128,8 @@ pub(super) fn select_image_path() -> Option<std::path::PathBuf> {
 }
 
 pub(super) fn select_app_path() -> Option<std::path::PathBuf> {
-    let label = tr_text("Aplicaciones (*.exe;*.lnk)");
-    let filter = format!("{label}\0*.exe;*.lnk");
+    let (label, patterns) = platform::APP_FILTER;
+    let filter = format!("{}\0{patterns}", tr_text(label));
     select_file_path(
         &filter,
         "Seleccionar aplicación para una tecla S",

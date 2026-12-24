@@ -189,6 +189,8 @@ mod tests;
 mod ui_kit;
 mod window;
 
+#[cfg(target_os = "linux")]
+pub(crate) use self::imaging::fit_image_to_lcd;
 pub use self::system::show_error;
 pub(crate) use self::telemetry::zone_param;
 use self::{
@@ -469,6 +471,8 @@ impl VoyagerApp {
             egui::TextureOptions::LINEAR,
         );
         let _ = UI_CONTEXT.set(context.egui_ctx.clone());
+        #[cfg(target_os = "linux")]
+        platform::watch_termination(notify_ui_repaint);
         let mut status = "Conectando con la barra…".to_owned();
         if let Some(message) = crate::platform::power::restore_pending_plan() {
             status = format!("{status}. {message}");
@@ -2379,6 +2383,10 @@ impl eframe::App for VoyagerApp {
         if self.instance.take_activation() {
             self.pending_show = true;
             self.pending_hide = false;
+        }
+        #[cfg(target_os = "linux")]
+        if platform::termination_requested() && !self.quit_requested {
+            self.quit_app(context);
         }
         if self.pending_show {
             self.pending_show = false;

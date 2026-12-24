@@ -1,6 +1,6 @@
 [package]
 name = "voyager-control"
-version = "0.2.0-beta.2"
+version = "0.2.0-beta.3"
 edition = "2024"
 description = "Aplicación de Windows y Linux para los modos térmicos, teclas S, LCD y teclado RGB de la Corsair Voyager a1600"
 license-file = "LICENSE"

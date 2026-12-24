@@ -1,0 +1,7 @@
+# Lets the user of the active session control the Voyager bar and keyboard lighting.
+SUBSYSTEM!="hidraw", GOTO="voyager_control_end"
+KERNELS=="0003:1B1C:0D02.*", TAG+="uaccess"
+# Only interface 1 controls the lights. The others would expose keystrokes.
+KERNELS=="0003:1B1C:1BD0.*", ENV{VOYAGER_KEYBOARD}="1"
+ENV{VOYAGER_KEYBOARD}=="1", ATTRS{bInterfaceNumber}=="01", TAG+="uaccess"
+LABEL="voyager_control_end"

@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
+ "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
+<!-- The helper only accepts four thermal modes and a processor limit, on a Voyager a1600. -->
+<policyconfig>
+  <action id="io.github.poncho-ajmv.voyager-control.package">
+    <description>Change the thermal mode and processor limit</description>
+    <description xml:lang="es">Cambiar el modo térmico y el límite del procesador</description>
+    <message>Voyager Control needs permission to change the thermal mode and processor limit</message>
+    <message xml:lang="es">Voyager Control necesita permiso para cambiar el modo térmico y el límite del procesador</message>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>yes</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/bin/voyager-control</annotate>
+    <annotate key="org.freedesktop.policykit.exec.argv1">--helper</annotate>
+  </action>
+  <action id="io.github.poncho-ajmv.voyager-control.setup">
+    <description>Change the thermal mode and processor limit</description>
+    <description xml:lang="es">Cambiar el modo térmico y el límite del procesador</description>
+    <message>Voyager Control needs permission to change the thermal mode and processor limit</message>
+    <message xml:lang="es">Voyager Control necesita permiso para cambiar el modo térmico y el límite del procesador</message>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>yes</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/local/lib/voyager-control/voyager-control</annotate>
+    <annotate key="org.freedesktop.policykit.exec.argv1">--helper</annotate>
+  </action>
+</policyconfig>

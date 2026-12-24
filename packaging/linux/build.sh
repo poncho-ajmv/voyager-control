@@ -23,6 +23,8 @@ install_tree() {
   install -Dm755 "$binary" "$1/usr/bin/voyager-control"
   install -Dm644 packaging/linux/voyager-control.desktop "$1/usr/share/applications/voyager-control.desktop"
   install -Dm644 assets/voyager-logo.png "$1/usr/share/icons/hicolor/128x128/apps/voyager-control.png"
+  install -Dm644 packaging/linux/70-voyager-control.rules "$1/usr/lib/udev/rules.d/70-voyager-control.rules"
+  install -Dm644 packaging/linux/voyager-control.policy "$1/usr/share/polkit-1/actions/io.github.poncho-ajmv.voyager-control.policy"
   install -Dm644 LICENSE "$1/usr/share/doc/voyager-control/copyright"
 }
 
@@ -35,19 +37,31 @@ Version: ${version/-/\~}
 Architecture: amd64
 Maintainer: poncho-ajmv <poncho-ajmv@users.noreply.github.com>
 Installed-Size: $(du -sk "$deb/usr" | cut -f1)
-Depends: libc6 (>= ${glibc#GLIBC_}), libgcc-s1, libgl1, libegl1, libx11-6, libx11-xcb1, libxcursor1, libxi6, libxrender1, libxkbcommon0, libxkbcommon-x11-0
+Depends: libc6 (>= ${glibc#GLIBC_}), libgcc-s1, libgl1, libegl1, libx11-6, libx11-xcb1, libxcursor1, libxi6, libxrender1, libxkbcommon0, libxkbcommon-x11-0, pkexec | policykit-1, udev
+Recommends: zenity | kdialog
+Suggests: acpi-call-dkms
 Section: utils
 Priority: optional
 Homepage: https://github.com/poncho-ajmv/voyager-control
-Description: Hardware status for the Corsair Voyager a1600 (Linux preview)
- Read-only preview: memory, USB detection and thermal zones. It does not
- control thermal modes, S keys, the LCD or keyboard lighting yet.
+Description: Control for the Corsair Voyager a1600 (Linux beta)
+ S keys, LCD, keyboard lighting, profiles, sensors and thermal modes.
+ Thermal modes also need the acpi_call kernel module (acpi-call-dkms).
 EOF
+cat > "$deb/DEBIAN/postinst" <<'EOF'
+#!/bin/sh
+set -e
+# Applies the device rules without a reboot. There is no udev inside containers.
+if command -v udevadm >/dev/null; then
+  udevadm control --reload || true
+  udevadm trigger --subsystem-match=hidraw || true
+fi
+EOF
+chmod 755 "$deb/DEBIAN/postinst"
 dpkg-deb --root-owner-group -Zxz --build "$deb" "dist/voyager-control_${version}_amd64.deb"
 
 app=$work/AppDir
 install_tree "$app"
-mkdir "$app/usr/lib"
+mkdir -p "$app/usr/lib"
 for lib in "${BUNDLED_LIBS[@]}"; do
   source=$(ldconfig -p | awk -v lib="$lib" '$1 == lib && /x86-64/ { print $NF; exit }')
   [[ -n $source ]] || { echo "Missing $lib (install libxkbcommon-x11-0)." >&2; exit 1; }

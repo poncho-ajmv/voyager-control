@@ -7,11 +7,11 @@
 <p align="center"><strong>English</strong> · <a href="README.es.md" lang="es">Español</a></p>
 
 <p align="center">
-  An independent iCUE alternative for the <strong>Corsair Voyager a1600</strong>. Control thermal modes, the central LCD, S keys, and RGB keyboard lighting on Windows without installing iCUE.
+  An independent iCUE alternative for the <strong>Corsair Voyager a1600</strong>. Control thermal modes, the central LCD, S keys, and RGB keyboard lighting on Windows and Linux without installing iCUE.
 </p>
 
 <p align="center">
-  <code>Windows x64</code> &nbsp; <code>Rust</code> &nbsp; <code>Active development</code> &nbsp; <a href="#license"><code>Free redistribution only</code></a>
+  <code>Windows x64</code> &nbsp; <code>Linux x64 (beta)</code> &nbsp; <code>Rust</code> &nbsp; <code>Active development</code> &nbsp; <a href="#license"><code>Free redistribution only</code></a>
 </p>
 
 <p align="center">
@@ -37,13 +37,13 @@ I built Voyager Control after trying iCUE on my a1600. I ran into bugs and perfo
 
 ## Compatibility
 
-Voyager Control is an independent project with no affiliation with Corsair. It is designed for the **Corsair Voyager a1600** and the full release is available for Windows.
+Voyager Control is an independent project with no affiliation with Corsair. It is designed for the **Corsair Voyager a1600**. The Windows version is the stable one; the Linux version is a beta with the same sections.
 
 | Operating system | Status |
 | :--- | :--- |
 | Windows 11 (64-bit) | Tested on the a1600 |
 | Windows 10 (64-bit) | Compatibility unverified |
-| Linux | [Read-only preview](#roadmap) |
+| Linux (64-bit) | [Beta](#linux-beta), not yet tested on an a1600 |
 
 ## Installation
 
@@ -170,39 +170,53 @@ Voyager stores profiles, preferences, and key assignments in `%APPDATA%\VoyagerC
 
 Before sharing a `.voyager` file, review its background images and the application paths assigned to the S keys. The backup may include personal images and your Windows username.
 
-## Roadmap
+### Linux (beta)
 
-**Native Linux support · In development**
+On Linux the app includes the LCD, S keys, RGB keyboard, profiles, sensors and thermal modes. **It has not been tested on a Voyager a1600 running Linux yet.** Tests cover the window, tray, permissions and packages on Ubuntu 22.04 and 24.04 with simulated hardware.
 
-The Linux preview shows memory usage, the system model, USB detection for the bar and keyboard, and thermal zones exposed by Linux. It cannot change thermal modes, program the S keys, or control the LCD or RGB lighting. Those features need testing on a Voyager a1600 running Linux directly.
-
-<details>
-<summary><strong>Try the Linux preview</strong></summary>
-
-Use a current stable Rust toolchain and a C linker. The window requires X11 or XWayland, OpenGL and the XKB X11 library (`libxkbcommon-x11-0` on Ubuntu). Run these commands from the repository root.
-
-```sh
-cargo test --locked
-cargo run --locked -- --status
-cargo run --locked
-```
-
-The first two commands work without a display. We tested the window on Ubuntu 24.04 under WSLg. In WSL, memory refers to the virtual machine and physical devices or sensors may appear as unavailable.
-
-**Packages.** `bash packaging/linux/build.sh` creates both x86_64 packages in `dist/`, and releases include them starting with [v0.2.0-beta.2](https://github.com/poncho-ajmv/voyager-control/releases). It needs `dpkg-deb`, `mksquashfs`, `objdump`, `curl` and `libxkbcommon-x11-0`. Packages built on Ubuntu 22.04 require glibc 2.35 or later, which covers Ubuntu 22.04, Debian 12 and newer systems.
+Download a package from [Releases](https://github.com/poncho-ajmv/voyager-control/releases). It needs glibc 2.35 or later (Ubuntu 22.04, Debian 12 and newer systems), X11 or XWayland, and OpenGL.
 
 ```sh
 # Debian, Ubuntu and derivatives
 sudo apt install ./voyager-control_*_amd64.deb
 
-# Other distributions
+# Other distributions: --setup installs the permissions once
 chmod +x VoyagerControl-*-linux-x86_64.AppImage
+sudo ./VoyagerControl-*-linux-x86_64.AppImage --setup
 ./VoyagerControl-*-linux-x86_64.AppImage
 ```
 
-**Debugging.** If a device or sensor is missing, save a report with `voyager-control --report > report.txt` (or run the AppImage with `--report`) and attach it to an issue. The report is read-only. It lists drivers, access permissions, sensors and CPU settings, and leaves out serial numbers, host and user names.
+To remove the AppImage permissions, run it with `sudo` and `--remove-setup`. Always open the app itself without `sudo`.
+
+| Feature | What it needs on Linux |
+| :--- | :--- |
+| LCD, S keys, RGB keyboard | The permissions from the `.deb` or `--setup` |
+| Thermal modes | Also the `acpi_call` module: `sudo apt install acpi-call-dkms` on Debian and Ubuntu, `acpi_call-dkms` on Arch. Secure Boot requires signing the module; the Ubuntu installer guides you |
+| Reactive keyboard effect | Reading key presses: `sudo usermod -aG input $USER`, then log in again. It is optional because it lets your programs read what you type |
+| Tray icon | KDE, Xfce, Cinnamon or Ubuntu. On GNOME without the AppIndicator extension the window always stays visible |
+| Choosing files | `zenity` or `kdialog` |
+
+The app does not run as administrator. A separate process, authorized through polkit, accepts only the four thermal modes and the processor limit, and checks that the computer is a Voyager a1600. If the app closes unexpectedly, that process restores the processor.
+
+**Debugging.** If something fails, save a report with `voyager-control --report > report.txt` (or the AppImage with `--report`) and attach it to an issue. The report is read-only. It lists drivers, permissions, sensors and CPU settings, and leaves out serial numbers, host and user names.
+
+<details>
+<summary><strong>Build on Linux</strong></summary>
+
+Use a current stable Rust toolchain and a C linker. `packaging/linux/build.sh` creates both packages in `dist/` and needs `dpkg-deb`, `mksquashfs`, `objdump`, `curl` and `libxkbcommon-x11-0`.
+
+```sh
+cargo test --locked
+cargo run --release --locked
+bash packaging/linux/build.sh
+```
 
 </details>
+
+## Roadmap
+
+- Test the Linux beta on a Voyager a1600 and fix what comes up.
+- Publish the stable Linux version.
 
 ## Architecture
 
@@ -210,13 +224,13 @@ Voyager Control is a desktop application built with Rust and `eframe`. The three
 
 ### Level 1 · System context
 
-Voyager uses Windows APIs to receive key events, read sensors, and manage power settings. It sends display frames and lighting commands to the S key bar, LCD, and keyboard over USB HID.
+Voyager uses Windows or Linux interfaces to receive key events, read sensors, and manage power settings. It sends display frames and lighting commands to the S key bar, LCD, and keyboard over USB HID.
 
 ```mermaid
 flowchart TB
     User(["Voyager a1600 user"])
     App["Voyager Control V2"]
-    OS["Windows and device drivers"]
+    OS["Windows or Linux and device drivers"]
     Bar["S key bar and LCD"]
     Keys["RGB keyboard"]
     User -->|Configures the laptop| App
@@ -232,8 +246,8 @@ A single executable provides the graphical interface and command-line diagnostic
 
 ```mermaid
 flowchart TB
-    subgraph Local["Voyager Control on Windows"]
-        Exe["voyager-control.exe · Rust and eframe"]
+    subgraph Local["Voyager Control on Windows or Linux"]
+        Exe["voyager-control · Rust and eframe"]
         Data[("Local files · Profiles and preferences")]
         Exe -->|Reads and saves settings| Data
     end
@@ -248,8 +262,8 @@ flowchart TB
 ```mermaid
 flowchart LR
     subgraph App["Voyager Control · Modules in src/"]
-        Main["main.rs · Startup and diagnostics"]
-        Input["platform/windows/raw_input.rs · Physical input"]
+        Main["app.rs · Startup and diagnostics"]
+        Input["platform/…/raw_input.rs · Physical input"]
         UI["gui.rs · VoyagerApp"]
         Store["profiles.rs · Profiles"]
         Managed["gui/managed_mode.rs · Thermal control"]

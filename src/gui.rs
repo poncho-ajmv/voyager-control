@@ -875,8 +875,16 @@ impl VoyagerApp {
         }
         if Instant::now() >= self.next_sensor_sample {
             let gpu = self.sample_gpu();
-            let net = self.net_reader.rates();
-            let disk = self.disk_reader.as_mut().and_then(DiskReader::read);
+            let net = if self.any_page_shows(&[22]) {
+                self.net_reader.rates()
+            } else {
+                None
+            };
+            let disk = if self.any_page_shows(&[23]) {
+                self.disk_reader.as_mut().and_then(DiskReader::read)
+            } else {
+                None
+            };
             let battery = battery_status();
             self.sensor_history.push(SensorSample {
                 cpu: cpu_load_percent(),
@@ -1401,16 +1409,17 @@ impl VoyagerApp {
             .any(|widget| matches!(widget.kind, 15..=26))
     }
 
-    fn any_page_has_gpu_graph(&self) -> bool {
+    /// Leer la GPU, la red o el disco es caro: solo se hace si alguna página los muestra.
+    fn any_page_shows(&self, kinds: &[u8]) -> bool {
         self.lcd_pages.iter().any(|page| {
             page.widgets
                 .iter()
-                .any(|widget| matches!(widget.kind, 18 | 19 | 21))
+                .any(|widget| kinds.contains(&widget.kind))
         })
     }
 
     fn sample_gpu(&mut self) -> Option<(u8, Option<u8>)> {
-        let needed = self.any_page_has_gpu_graph();
+        let needed = self.any_page_shows(&[18, 19, 21]);
         let palette_visible =
             self.lcd_palette_open && self.preferences.section == crate::profiles::Section::Pantalla;
         if !needed && !palette_visible {

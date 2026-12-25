@@ -3,23 +3,27 @@ use std::{
     sync::{Mutex, OnceLock},
     time::{Duration, Instant},
 };
+
+#[repr(C)]
+#[derive(Default)]
+struct SystemTime {
+    year: u16,
+    month: u16,
+    day_of_week: u16,
+    day: u16,
+    hour: u16,
+    minute: u16,
+    second: u16,
+    milliseconds: u16,
+}
+
+#[link(name = "kernel32")]
+unsafe extern "system" {
+    fn GetLocalTime(time: *mut SystemTime);
+    fn GetSystemTime(time: *mut SystemTime);
+}
+
 pub(crate) fn local_time() -> (u16, u16, u16, u16, u16, u16) {
-    #[repr(C)]
-    #[derive(Default)]
-    struct SystemTime {
-        year: u16,
-        month: u16,
-        day_of_week: u16,
-        day: u16,
-        hour: u16,
-        minute: u16,
-        second: u16,
-        milliseconds: u16,
-    }
-    #[link(name = "kernel32")]
-    unsafe extern "system" {
-        fn GetLocalTime(time: *mut SystemTime);
-    }
     let mut time = SystemTime::default();
     unsafe { GetLocalTime(&mut time) };
     (
@@ -33,22 +37,6 @@ pub(crate) fn local_time() -> (u16, u16, u16, u16, u16, u16) {
 }
 
 pub(crate) fn utc_time() -> (u16, u16, u16) {
-    #[repr(C)]
-    #[derive(Default)]
-    struct SystemTime {
-        year: u16,
-        month: u16,
-        day_of_week: u16,
-        day: u16,
-        hour: u16,
-        minute: u16,
-        second: u16,
-        milliseconds: u16,
-    }
-    #[link(name = "kernel32")]
-    unsafe extern "system" {
-        fn GetSystemTime(time: *mut SystemTime);
-    }
     let mut time = SystemTime::default();
     unsafe { GetSystemTime(&mut time) };
     (time.hour, time.minute, time.second)

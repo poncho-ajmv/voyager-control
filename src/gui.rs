@@ -2493,6 +2493,9 @@ impl eframe::App for VoyagerApp {
         self.stop_worker.store(true, Ordering::Relaxed);
         stop_raw_keyboard_listener();
         let _ = self.commands.send(WorkerCommand::Stop);
+        if let Some(mode_thread) = &self.mode_thread {
+            mode_thread.thread().unpark();
+        }
         self.tray.take();
         TrayIconEvent::set_event_handler(None::<fn(TrayIconEvent)>);
         MenuEvent::set_event_handler(None::<fn(MenuEvent)>);

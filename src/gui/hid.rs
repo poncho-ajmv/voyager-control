@@ -19,16 +19,12 @@ pub(super) fn mode_worker(
             context.request_repaint();
         }
         cycles = cycles.wrapping_add(1);
-        for _ in 0..20 {
-            if stop.load(Ordering::Relaxed) {
-                return;
-            }
-            thread::sleep(Duration::from_millis(100));
-        }
+        // Al salir, la app lo despierta con `unpark`.
+        thread::park_timeout(Duration::from_secs(2));
     }
 }
 
-const HID_IDLE_WAIT: Duration = Duration::from_millis(100);
+const HID_IDLE_WAIT: Duration = Duration::from_millis(500);
 
 pub(super) fn hid_worker(
     messages: Sender<WorkerMessage>,

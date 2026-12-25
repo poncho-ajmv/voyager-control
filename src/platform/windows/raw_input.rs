@@ -255,7 +255,7 @@ pub(crate) fn raw_keyboard_worker(messages: InputHandler, stop: Arc<AtomicBool>)
             MsgWaitForMultipleObjectsEx(
                 0,
                 std::ptr::null(),
-                100,
+                1000,
                 0x04FF, // QS_ALLINPUT
                 0x0004, // MWMO_INPUTAVAILABLE
             );

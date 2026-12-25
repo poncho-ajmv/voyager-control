@@ -203,7 +203,15 @@ La app no corre como administrador. Un proceso aparte, autorizado con polkit, so
 <details>
 <summary><strong>Compilar en Linux</strong></summary>
 
-Usá la versión estable actual de Rust y un enlazador de C. `packaging/linux/build.sh` crea los dos paquetes en `dist/` y requiere `dpkg-deb`, `mksquashfs`, `objdump`, `curl` y `libxkbcommon-x11-0`.
+En Debian y Ubuntu, este comando instala las herramientas y el módulo `acpi_call`, corre las pruebas, crea los paquetes, instala el `.deb` y guarda un informe en `dist/report.txt`:
+
+```sh
+bash packaging/linux/dev.sh
+```
+
+La [guía de primera prueba](packaging/linux/PRUEBAS.md) tiene los pasos para probar en el equipo.
+
+En otras distribuciones, usá la versión estable actual de Rust y un enlazador de C. `packaging/linux/build.sh` crea los dos paquetes en `dist/` y requiere `dpkg-deb`, `mksquashfs`, `objdump`, `curl` y `libxkbcommon-x11-0`.
 
 ```sh
 cargo test --locked

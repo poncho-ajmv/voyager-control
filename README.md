@@ -203,7 +203,15 @@ The app does not run as administrator. A separate process, authorized through po
 <details>
 <summary><strong>Build on Linux</strong></summary>
 
-Use a current stable Rust toolchain and a C linker. `packaging/linux/build.sh` creates both packages in `dist/` and needs `dpkg-deb`, `mksquashfs`, `objdump`, `curl` and `libxkbcommon-x11-0`.
+On Debian and Ubuntu, this command installs the tools and the `acpi_call` module, runs the tests, builds the packages, installs the `.deb` and saves a report in `dist/report.txt`:
+
+```sh
+bash packaging/linux/dev.sh
+```
+
+The [first test guide](packaging/linux/PRUEBAS.md) (in Spanish) lists the checks to run on the laptop.
+
+On other distributions, use a current stable Rust toolchain and a C linker. `packaging/linux/build.sh` creates both packages in `dist/` and needs `dpkg-deb`, `mksquashfs`, `objdump`, `curl` and `libxkbcommon-x11-0`.
 
 ```sh
 cargo test --locked
